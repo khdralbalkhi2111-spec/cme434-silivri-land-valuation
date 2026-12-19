@@ -1,7 +1,6 @@
 # A GIS and ML-Based Land Parcel Valuation System for Decision Support
 
-<!-- After the Zenodo release, replace XXXXXXX with your DOI number -->
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25432538.svg)](https://doi.org/10.5281/zenodo.25432538)
 
 **Course:** CME434 Geographic Information Systems, Karabük University
 **Study area:** Silivri district, İstanbul, Türkiye
