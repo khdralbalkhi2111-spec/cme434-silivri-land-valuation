@@ -23,16 +23,16 @@ Date: December 2026
 Land prices in Silivri, the westernmost district of İstanbul, vary widely between coastal villa
 zones, the town centre and agricultural land inland. This project built a standalone web GIS that
 estimates land value per square metre for any location in the district.
-- **Listings:** 300 "Satılık Arsa" listings were collected by hand. 298 of them were located on the
-  official TKGM cadastre using their ada/parsel numbers; two parcels do not exist in the cadastre.
+- **Listings:** 300 "Satılık Arsa" listings were collected by hand, and every one was located on
+  the official TKGM cadastre using its ada/parsel numbers.
 - **Features:** each listing was described by 31 features: listing attributes, nine
   remote-sensing layers from Google Earth Engine (Sentinel-2, VIIRS, Copernicus DEM, ESA WorldCover,
   JRC GHSL) and distances to OpenStreetMap features.
-- **Spatial pattern:** asking prices are strongly clustered in space (Global Moran's I = 0.579,
+- **Spatial pattern:** asking prices are strongly clustered in space (Global Moran's I = 0.581,
   p = 0.001).
 - **Models:** Random Forest, XGBoost and LightGBM were tuned and compared with 2 km spatial block
-  cross-validation. The best model, Random Forest, reached R² = 0.817 and RMSE =
-  2,974 TL/m².
+  cross-validation. The best model, Random Forest, reached R² = 0.796 and RMSE =
+  3,136 TL/m².
 - **Drivers of value:** SHAP analysis shows that zoning (farmland vs. building land), night-time
   lights (a proxy for urbanisation), plot size and distance to the coast are the main drivers.
 - **Outputs:** the model was used to draw a 100 m land value map and a price index. The Streamlit
@@ -100,20 +100,20 @@ in Google Earth Engine (file `data/layers/imagery/silivri_s2_rgb.tif`, 10 m).
 
 | İmar class | n | Min TL/m² | Median TL/m² | Max TL/m² |
 |---|---:|---:|---:|---:|
-| Tarla | 175 | 569 | 2,157 | 10,730 |
+| Tarla | 177 | 569 | 2,157 | 10,730 |
 | Villa | 72 | 2,971 | 11,966 | 27,385 |
-| Konut | 38 | 2,758 | 12,938 | 35,714 |
+| Konut | 36 | 2,758 | 12,260 | 35,714 |
 | Bağ & Bahçe | 7 | 2,151 | 4,255 | 9,444 |
-| Konut + Ticari | 3 | 13,118 | 20,074 | 27,778 |
 | Diğer | 3 | 4,768 | 6,886 | 13,500 |
+| Konut + Ticari | 3 | 13,118 | 20,074 | 27,778 |
 | Sanayi | 2 | 2,377 | 8,688 | 15,000 |
-| **All** | **300** | **569** | **3,626** | **35,714** |
+| **All** | **300** | **569** | **3,542** | **35,714** |
 
-Plot sizes range from 113 m² to 76,747 m² (median 836 m²).
+Plot sizes range from 113 m² to 76,747 m² (median 844 m²).
 - **Title:** 181 listings have a full title (müstakil tapu), 118 a shared title (hisseli tapu) and
   1 a tahsis title.
 - **Seller:** 260 were posted by estate agents, 39 by owners and 1 by a construction company.
-- **Emsal:** only 77 listings state an emsal (floor-area ratio), mostly building plots.
+- **Emsal:** only 75 listings state an emsal (floor-area ratio), mostly building plots.
 
 ### 3.2 Coordinates from the cadastre
 
@@ -124,10 +124,15 @@ parsel** using the official TKGM Parsel Sorgu web application (parselsorgu.tkgm.
 3. When a parcel was not found under the mahalle given in the listing, the neighbouring mahalle
    was checked. Three listings turned out to belong to a different mahalle than stated (e.g. Fener
    instead of Akören or Çanta Balaban, and Sancaktepe instead of Çanta Balaban).
-4. **298 of 300** listings were located. Two Selimpaşa parcels (ada 50 parsel 6 and ada 106
-   parsel 6) returned "Kayıt Bulunamadı" (no record) in repeated queries. They probably carry
-   pre-renewal cadastral numbers, so they were left out of the model rather than placed by guess.
-5. Every coordinate was audited with `tools/audit_coordinates.py`. Each one matches its TKGM
+4. Two Selimpaşa listings (ada 50 parsel 6 and ada 106 parsel 6) returned "Kayıt Bulunamadı"
+   (no record) in repeated queries, probably because they carry pre-renewal cadastral numbers.
+   They were removed rather than placed by guess, and replaced by two new listings, so all
+   **300** listings in the dataset are located on the cadastre.
+5. Where a listing's ada/parsel was in doubt, the TKGM parcel area (tapu alanı) was compared
+   with the listed m². In one Çayırdere listing the details table gave ada 4174 parsel 3
+   (21,733 m² in TKGM), while the description gave ada 4166 parsel 2 (7,107.50 m², matching the
+   listed 7,107 m²); the matching parcel was used.
+6. Every coordinate was audited with `tools/audit_coordinates.py`. Each one matches its TKGM
    reading. There are no duplicate coordinates and none outside the district. All points lie inside the
    OpenStreetMap boundary of their mahalle, except two that lie 14 m and 81 m over the edge, which is
    within the expected difference between OSM and cadastral boundaries.
@@ -182,9 +187,9 @@ log(TL/m²) because the distribution is strongly right-skewed. Predictions are t
 **Global test.** Spatial autocorrelation of log(TL/m²) was tested with Global Moran's I using
 k-nearest-neighbour weights (k = 8, row-standardised) and 999 permutations.
 
-* Global Moran's I = **0.579**, E[I] = −0.003, z = 22.0 (permutation), p = **0.001** (n = 298).
-* LISA clusters (p < 0.05): High-High **80**, Low-Low **64**, High-Low **7**, Low-High **6**,
-  not significant **141**.
+* Global Moran's I = **0.581**, E[I] = −0.003, z = 21.8 (permutation), p = **0.001** (n = 300).
+* LISA clusters (p < 0.05): High-High **80**, Low-Low **65**, High-Low **7**, Low-High **6**,
+  not significant **142**.
 
 *Figure 2 – LISA cluster map (`outputs/lisa_map.png`).*
 
@@ -214,17 +219,18 @@ learning rate and leaf size (`outputs/model_tuning_all.csv`).
    training points from the same block (Roberts et al., 2017).
 3. Metrics were computed on TL/m² after back-transformation.
 
-**Table 3 – Model comparison (spatial 5-fold CV, n = 298, 127 blocks)**
+**Table 3 – Model comparison (spatial 5-fold CV, n = 300, 128 blocks)**
 
 | Model | Best config | R² | RMSE (TL/m²) | R² (log scale) |
 |---|---|---:|---:|---:|
-| **Random Forest** | 300 trees, unlimited depth, min leaf 1 | **0.817** | **2,974** | 0.840 |
-| XGBoost | 600 trees, depth 3, learning rate 0.03 | 0.790 | 3,186 | 0.837 |
-| LightGBM | 300 trees, 15 leaves, learning rate 0.05 | 0.789 | 3,192 | 0.838 |
+| **Random Forest** | 300 trees, unlimited depth, min leaf 1 | **0.796** | **3,136** | 0.828 |
+| LightGBM | 300 trees, 15 leaves, learning rate 0.05 | 0.793 | 3,155 | 0.825 |
+| XGBoost | 300 trees, depth 4, learning rate 0.05 | 0.793 | 3,156 | 0.833 |
 
-The three models perform very similarly. On the log scale they are almost equal (0.837–0.840),
-and Random Forest is best on the original TL/m² scale. Random Forest was refitted on all 298
-listings and saved as version **v001** (19 December 2026) in `models/registry.json`.
+The three models perform very similarly: R² differs by only 0.003 on the TL/m² scale and by
+0.008 on the log scale (where XGBoost is marginally ahead). Random Forest, the best on the
+original TL/m² scale used for valuation, was refitted on all 300 listings and saved as version
+**v001** (20 December 2026) in `models/registry.json`.
 
 *Figure 3 – Observed vs. predicted TL/m² (`outputs/observed_vs_predicted.png`).*
 *Figure 4 – SHAP summary (`outputs/shap_summary.png`).*
@@ -252,8 +258,8 @@ predictions (mean |SHAP| on log TL/m², `outputs/shap_importance.csv`):
 *Figure 5 – Predicted land value, TL/m² (`outputs/land_value_map.png`).*
 *Figure 6 – Land price index (`outputs/price_index_map.png`).*
 
-**Results.** The map's median value is **4,804** TL/m², and values range from **2,662** to
-**30,348** TL/m² (index 55–632).
+**Results.** The map's median value is **4,748** TL/m², and values range from **2,646** to
+**30,261** TL/m² (index 56–637).
 - **Highest values:** the coastal strip, above all Silivri centre and Selimpaşa (about 28.20–28.30 E)
   and the Kavaklı – Ortaköy coast in the east. Gümüşyaka on the south-west coast is also high.
 - **Middle values:** a belt of about 7,000–13,000 TL/m² a few kilometres behind the coast, with a
@@ -322,8 +328,8 @@ note are shown at the top of every page.
 This project combined hand-collected land listings, the official cadastre, Google Earth Engine
 remote sensing and OpenStreetMap in one reproducible GIS and machine-learning pipeline for
 Silivri.
-- **Accuracy:** the best model, Random Forest, explains about **82 %** of the variation in
-  asking prices (R² = 0.817, RMSE = 2,974 TL/m²) under strict spatial cross-validation.
+- **Accuracy:** the best model, Random Forest, explains about **80 %** of the variation in
+  asking prices (R² = 0.796, RMSE = 3,136 TL/m²) under strict spatial cross-validation.
 - **Drivers:** zoning, urbanisation (night lights), plot size and coastal location are the key
   drivers of value.
 - **System:** the resulting web GIS gives quick, explainable estimates and a fair-price check for
