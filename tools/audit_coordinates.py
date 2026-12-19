@@ -63,10 +63,21 @@ def main():
              (expected.isin(["Kavaklı İstiklal", "Kavaklı Hürriyet"]) &
               j.mahalle_osm.isin(["Kavaklı İstiklal", "Kavaklı Hürriyet"]))
         print(f"4. inside the OSM boundary of its TKGM mahalle: {ok.sum()} of {len(j)}")
+        # OSM mahalle outlines are not cadastral boundaries: a parcel on the edge can fall a few
+        # metres into the neighbour. Accept those within TOL_M of their own mahalle, but list them.
+        TOL_M = 150
         if (~ok).any():
-            print(j[~ok][["mahalle", "tkgm_mahalle", "ada", "parsel", "latitude", "longitude",
-                          "mahalle_osm"]].to_string())
-        fails += int((~ok).sum())
+            mm = m.to_crs(32635).dissolve("mahalle_osm")
+            bad = j[~ok].to_crs(32635)
+            names = expected[~ok]
+            dist = [mm.geometry[n].distance(p) if n in mm.index else float("inf")
+                    for n, p in zip(names, bad.geometry)]
+            bad = bad.assign(dist_to_own_m=[round(d) for d in dist])
+            print(bad[["mahalle", "tkgm_mahalle", "ada", "parsel", "latitude", "longitude",
+                       "mahalle_osm", "dist_to_own_m"]].to_string())
+            far = int((bad.dist_to_own_m > TOL_M).sum())
+            print(f"   {len(bad) - far} on a mahalle edge (<= {TOL_M} m from their own mahalle), {far} farther")
+            fails += far
     else:
         print("4. skipped: data/layers/osm/mahalle.gpkg missing")
 

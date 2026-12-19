@@ -39,7 +39,7 @@ for lab, col in colors.items():
     if len(s):
         s.plot(ax=ax, color=col, markersize=22, edgecolor="k", linewidth=0.3,
                label=f"{lab} ({len(s)})")
-ax.legend(title="LISA (p < 0.05)", loc="lower left")
+ax.legend(title="LISA (p < 0.05)", loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False)
 ax.set_title(f"LISA clusters of land value (TL/m²) – {C.STUDY_AREA}\n"
              f"Global Moran's I = {mi.I:.3f}, p = {mi.p_sim:.3f} (999 permutations, KNN k=8)")
 ax.set_axis_off()

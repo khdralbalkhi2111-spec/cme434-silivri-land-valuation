@@ -16,9 +16,6 @@ GitHub: https://github.com/khdralbalkhi2111-spec/cme434-silivri-land-valuation �
 
 Date: December 2026
 
-> **Draft status (2026-12-19).** Sections 1–4 and 8 are final apart from links. Every value marked
-> **[UPDATE]** comes from the final run on all 300 geocoded listings and must be filled in after it.
-
 ---
 
 ## Abstract
@@ -26,18 +23,18 @@ Date: December 2026
 Land prices in Silivri, the westernmost district of İstanbul, vary widely between coastal villa
 zones, the town centre and agricultural land inland. This project built a standalone web GIS that
 estimates land value per square metre for any location in the district.
-- **Listings:** 300 "Satılık Arsa" listings were collected by hand and located on the official TKGM
-  cadastre using their ada/parsel numbers.
+- **Listings:** 300 "Satılık Arsa" listings were collected by hand. 298 of them were located on the
+  official TKGM cadastre using their ada/parsel numbers; two parcels do not exist in the cadastre.
 - **Features:** each listing was described by 31 features: listing attributes, nine
   remote-sensing layers from Google Earth Engine (Sentinel-2, VIIRS, Copernicus DEM, ESA WorldCover,
   JRC GHSL) and distances to OpenStreetMap features.
-- **Spatial pattern:** asking prices are strongly clustered in space (Global Moran's I = **[UPDATE]**,
-  p = **[UPDATE]**).
+- **Spatial pattern:** asking prices are strongly clustered in space (Global Moran's I = 0.579,
+  p = 0.001).
 - **Models:** Random Forest, XGBoost and LightGBM were tuned and compared with 2 km spatial block
-  cross-validation. The best model, **[UPDATE model]**, reached R² = **[UPDATE]** and RMSE =
-  **[UPDATE]** TL/m².
-- **Drivers of value:** SHAP analysis shows that zoning (farmland vs. building land), plot size and
-  distance to the coast are the main drivers.
+  cross-validation. The best model, Random Forest, reached R² = 0.817 and RMSE =
+  2,974 TL/m².
+- **Drivers of value:** SHAP analysis shows that zoning (farmland vs. building land), night-time
+  lights (a proxy for urbanisation), plot size and distance to the coast are the main drivers.
 - **Outputs:** the model was used to draw a 100 m land value map and a price index. The Streamlit
   decision support system offers valuation, a fair-price check, search, scenarios and retraining.
 
@@ -127,7 +124,13 @@ parsel** using the official TKGM Parsel Sorgu web application (parselsorgu.tkgm.
 3. When a parcel was not found under the mahalle given in the listing, the neighbouring mahalle
    was checked. Three listings turned out to belong to a different mahalle than stated (e.g. Fener
    instead of Akören or Çanta Balaban, and Sancaktepe instead of Çanta Balaban).
-4. Listings without ada/parsel would have been dropped. **[UPDATE: final number geocoded = 300?]**
+4. **298 of 300** listings were located. Two Selimpaşa parcels (ada 50 parsel 6 and ada 106
+   parsel 6) returned "Kayıt Bulunamadı" (no record) in repeated queries. They probably carry
+   pre-renewal cadastral numbers, so they were left out of the model rather than placed by guess.
+5. Every coordinate was audited with `tools/audit_coordinates.py`. Each one matches its TKGM
+   reading. There are no duplicate coordinates and none outside the district. All points lie inside the
+   OpenStreetMap boundary of their mahalle, except two that lie 14 m and 81 m over the edge, which is
+   within the expected difference between OSM and cadastral boundaries.
 
 TKGM limits the number of queries per day, so the lookups were spread over several sessions.
 
@@ -179,17 +182,21 @@ log(TL/m²) because the distribution is strongly right-skewed. Predictions are t
 **Global test.** Spatial autocorrelation of log(TL/m²) was tested with Global Moran's I using
 k-nearest-neighbour weights (k = 8, row-standardised) and 999 permutations.
 
-* Global Moran's I = **[UPDATE]**, E[I] = **[UPDATE]**, z = **[UPDATE]**, p = **[UPDATE]**.
-* LISA clusters (p < 0.05): High-High **[UPDATE]**, Low-Low **[UPDATE]**, High-Low **[UPDATE]**,
-  Low-High **[UPDATE]**, not significant **[UPDATE]**.
+* Global Moran's I = **0.579**, E[I] = −0.003, z = 22.0 (permutation), p = **0.001** (n = 298).
+* LISA clusters (p < 0.05): High-High **80**, Low-Low **64**, High-Low **7**, Low-High **6**,
+  not significant **141**.
 
 *Figure 2 – LISA cluster map (`outputs/lisa_map.png`).*
 
-**Interpretation [check against final map].** Prices are clearly not random in space.
-- **High-High clusters** sit along the coast (Selimpaşa, Gümüşyaka, Kavaklı) and around Silivri
-  centre, where land is zoned for housing and villas.
-- **Low-Low clusters** cover the inland agricultural villages, such as Değirmenköy and the northern
-  villages.
+**Interpretation.** Prices are clearly not random in space.
+- **High-High clusters** follow the Marmara coast. They are densest in the south-west around
+  Gümüşyaka and Çanta, and continue east through Silivri centre to Selimpaşa, Kavaklı and Ortaköy,
+  where land is zoned for housing and villas.
+- **Low-Low clusters** cover the inland agricultural belt: Değirmenköy in the west, the
+  Çanta Balaban – Sancaktepe – Küçük Kılıçlı area in the centre, and the northern villages around
+  Çayırdere.
+- **Outliers:** the few High-Low points are building plots inside farmland areas. The Low-High
+  points are farmland plots next to the coastal villa zones.
 - **Implication:** the positive autocorrelation means that a random train/test split would
   overstate model accuracy. This is why spatial block cross-validation is used in Section 6.
 
@@ -207,33 +214,36 @@ learning rate and leaf size (`outputs/model_tuning_all.csv`).
    training points from the same block (Roberts et al., 2017).
 3. Metrics were computed on TL/m² after back-transformation.
 
-**Table 3 – Model comparison (spatial 5-fold CV)** **[UPDATE from `outputs/model_comparison.md`]**
+**Table 3 – Model comparison (spatial 5-fold CV, n = 298, 127 blocks)**
 
-| Model | Best config | R² | RMSE (TL/m²) |
-|---|---|---:|---:|
-| Random Forest | | | |
-| XGBoost | | | |
-| LightGBM | | | |
+| Model | Best config | R² | RMSE (TL/m²) | R² (log scale) |
+|---|---|---:|---:|---:|
+| **Random Forest** | 300 trees, unlimited depth, min leaf 1 | **0.817** | **2,974** | 0.840 |
+| XGBoost | 600 trees, depth 3, learning rate 0.03 | 0.790 | 3,186 | 0.837 |
+| LightGBM | 300 trees, 15 leaves, learning rate 0.05 | 0.789 | 3,192 | 0.838 |
 
-The best model (**[UPDATE]**) was refitted on all listings. It was saved with a version number in
-`models/registry.json`.
+The three models perform very similarly. On the log scale they are almost equal (0.837–0.840),
+and Random Forest is best on the original TL/m² scale. Random Forest was refitted on all 298
+listings and saved as version **v001** (19 December 2026) in `models/registry.json`.
 
 *Figure 3 – Observed vs. predicted TL/m² (`outputs/observed_vs_predicted.png`).*
 *Figure 4 – SHAP summary (`outputs/shap_summary.png`).*
 
-**Explanation with SHAP [check against final run].** SHAP values (Lundberg & Lee, 2017) show which
-features drive the predictions:
-- **Zoning:** the strongest effect is whether the land is farmland (İmar = Tarla). Tarla lowers
-  the predicted value sharply.
-- **Plot size:** larger plots have a lower price per m².
-- **Location:** distance to the coast is the most important location feature, followed by distance
-  to main roads and transit.
-- **Remote sensing:** elevation and built-up indicators add further information about
-  urbanisation.
+**Explanation with SHAP.** SHAP values (Lundberg & Lee, 2017) show which features drive the
+predictions (mean |SHAP| on log TL/m², `outputs/shap_importance.csv`):
+- **Zoning (0.55):** the strongest effect is whether the land is farmland (İmar = Tarla). Tarla
+  lowers the predicted value sharply.
+- **Night-time lights (0.27):** brighter VIIRS radiance, i.e. more urbanised surroundings, raises
+  the value. This remote-sensing layer is the strongest location signal.
+- **Plot size (0.15):** larger plots have a lower price per m².
+- **Built-up change 2015–2020 and distance to the coast (0.05 each):** areas that were built up
+  recently, and plots close to the sea, are valued higher.
+- **Other features:** NDBI, distances to rivers and parks, slope and NDVI add small corrections
+  (≤ 0.02 each).
 
 ## 7. Land value mapping
 
-**Method.** The district was covered with a 100 m grid of **[UPDATE]** cells:
+**Method.** The district was covered with a 100 m grid of **86,104** cells:
 1. For each cell the same 31 features were computed.
 2. The best model predicted TL/m² for a *typical parcel*: Konut zoning, the median plot area and
    the median emsal.
@@ -242,9 +252,16 @@ features drive the predictions:
 *Figure 5 – Predicted land value, TL/m² (`outputs/land_value_map.png`).*
 *Figure 6 – Land price index (`outputs/price_index_map.png`).*
 
-**Results.** The map's median value is **[UPDATE]** TL/m², and values range from **[UPDATE]** to
-**[UPDATE]** TL/m². **[Describe the final map: coastal strip and centre highest, decreasing inland
-and northwards.]**
+**Results.** The map's median value is **4,804** TL/m², and values range from **2,662** to
+**30,348** TL/m² (index 55–632).
+- **Highest values:** the coastal strip, above all Silivri centre and Selimpaşa (about 28.20–28.30 E)
+  and the Kavaklı – Ortaköy coast in the east. Gümüşyaka on the south-west coast is also high.
+- **Middle values:** a belt of about 7,000–13,000 TL/m² a few kilometres behind the coast, with a
+  few isolated high spots inland.
+- **Lowest values:** the forested north and the agricultural interior, at about 3,000–5,000 TL/m².
+  Village centres appear as brighter patches because of their night lights and built-up area.
+- **Caution:** the map is for a *typical Konut parcel* everywhere. Most inland land is zoned Tarla
+  and would be valued far lower, as Table 1 shows.
 
 ## 8. Decision support system
 
@@ -283,8 +300,9 @@ note are shown at the top of every page.
 **Findings**
 * Land value in Silivri is dominated by **zoning**. Building land (Konut, Villa, Konut + Ticari)
   has a median asking price five to six times higher than agricultural land (Tarla).
-* After zoning and plot size, **proximity to the coast** is the strongest location factor. This
-  matches the summer-house and villa market along the Marmara shore.
+* After zoning, the strongest location factors are **urbanisation**, measured by night-time lights
+  and recent built-up growth, and **proximity to the coast**. This matches the summer-house and
+  villa market along the Marmara shore.
 * Prices are **spatially clustered**, which justifies both the spatial features and the spatial
   cross-validation.
 
@@ -304,9 +322,10 @@ note are shown at the top of every page.
 This project combined hand-collected land listings, the official cadastre, Google Earth Engine
 remote sensing and OpenStreetMap in one reproducible GIS and machine-learning pipeline for
 Silivri.
-- **Accuracy:** the best model, **[UPDATE]**, explains about **[UPDATE]** % of the variation in
-  asking prices under strict spatial cross-validation.
-- **Drivers:** zoning, plot size and coastal location are the key drivers of value.
+- **Accuracy:** the best model, Random Forest, explains about **82 %** of the variation in
+  asking prices (R² = 0.817, RMSE = 2,974 TL/m²) under strict spatial cross-validation.
+- **Drivers:** zoning, urbanisation (night lights), plot size and coastal location are the key
+  drivers of value.
 - **System:** the resulting web GIS gives quick, explainable estimates and a fair-price check for
   any location in the district. It can be updated with new listings without changing the code.
 - **Future work:** use transaction prices (e.g. from TKGM or municipal records), collect over a

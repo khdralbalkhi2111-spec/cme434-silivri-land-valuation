@@ -1,0 +1,15 @@
+{
+  "moran_I": 0.5794456270819593,
+  "expected_I": -0.003367003367003367,
+  "z_sim": 22.010610249471767,
+  "p_sim": 0.001,
+  "weights": "KNN k=8, row-standardised",
+  "variable": "log(unit_tl_m2)",
+  "lisa_counts": {
+    "Not significant": 141,
+    "High-High": 80,
+    "Low-Low": 64,
+    "High-Low": 7,
+    "Low-High": 6
+  }
+}
