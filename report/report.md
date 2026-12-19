@@ -79,7 +79,7 @@ historic centre. It covers about 860 km² (computed from the OpenStreetMap distr
 **20 July 2026**, with 0.0016 % cloud cover. All tiles from the same satellite pass were mosaicked
 in Google Earth Engine (file `data/layers/imagery/silivri_s2_rgb.tif`, 10 m).
 
-*Figure 1 – Sentinel-2 true-colour image of Silivri, 2026-07-20.*
+*Figure 1 – Sentinel-2 true-colour image of Silivri, 2026-07-20 (`outputs/sentinel2_rgb.png`).*
 
 ## 3. Data collection
 
@@ -254,7 +254,7 @@ processing are stored and run on the backend. There are no calls to Google Earth
 Maps at run time, and the online basemap is optional. Models are versioned, so a newly trained
 model can be compared with the current one before it is accepted.
 
-**Functions** (one tab each; *insert a screenshot of each*):
+**Functions** (one tab each; screenshots in Figures 7 onwards):
 
 1. **Value map:** click anywhere to get the predicted TL/m² and see nearby listings.
 2. **Fair-price check:** enter a parcel and its asking price. The system labels it underpriced,
@@ -263,11 +263,20 @@ model can be compared with the current one before it is accepted.
    (asking ÷ predicted).
 4. **Filter:** show listings and predictions by zoning and value class.
 5. **Scenarios:** change the emsal, or add a transit station or park, and see the value change.
-6. **Price index map.**
-7. **Upload and retrain:** upload new listings or feature layers. They are validated against the
-   template, the model is retrained and the new version is compared with the current one.
-8. **Model information:** metrics and SHAP plots of the current version.
-9. **Download:** valuation results as CSV, GeoJSON and GeoTIFF.
+6. **Price index map:** predicted TL/m² per grid cell as an index (study-area median = 100), with
+   a legend.
+7. **Upload and update:** upload new listings or feature data (CSV or GeoJSON) following the
+   template. Columns and coordinates are validated and errors are explained. The model is
+   retrained, and the new maps, price index and accuracy are shown before and after, with the
+   model version and date.
+8. **Download:** valuation results as CSV, GeoJSON and GeoTIFF.
+9. **About:** data, features, model, the standalone backend, the model comparison table and the
+   SHAP and LISA figures.
+
+<!-- SCREENSHOTS -->
+
+The project title, the names of all group members and the supervisor, and the "guidance only"
+note are shown at the top of every page.
 
 ## 9. Findings and limitations
 
