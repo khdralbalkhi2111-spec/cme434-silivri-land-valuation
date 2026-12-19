@@ -12,7 +12,7 @@ Department of Computer Engineering, Karabük University
 
 **Supervisor:** Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
 
-GitHub: https://github.com/USER/REPO · Zenodo DOI: 10.5281/zenodo.XXXXXXX · Hosted system: https://YOUR-APP.streamlit.app
+GitHub: https://github.com/khdralbalkhi2111-spec/cme434-silivri-land-valuation · Zenodo DOI: 10.5281/zenodo.XXXXXXX · Hosted system: https://YOUR-APP.streamlit.app
 
 Date: December 2026
 

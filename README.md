@@ -16,6 +16,8 @@
 
 **Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab**
 
+📦 **GitHub:** https://github.com/khdralbalkhi2111-spec/cme434-silivri-land-valuation
+
 🌐 **Hosted system:** https://YOUR-APP.streamlit.app  *(replace after deployment)*
 
 > ⚠️ Results are guidance only. They are **not** an official appraisal by a licensed valuation expert.
