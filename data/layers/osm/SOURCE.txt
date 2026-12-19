@@ -1,1 +1,2 @@
 © OpenStreetMap contributors (ODbL). Downloaded 2026-12-19 with osmnx via the Overpass API (maps.mail.ru mirror).
+mahalle.gpkg: neighbourhood (mahalle) boundaries, boundary=administrative + admin_level=8, downloaded 2026-12-19 (same mirror). Used to audit listing coordinates.
