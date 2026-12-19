@@ -362,4 +362,4 @@ file `data/raw/listings_collected.csv`.
 
 ## Appendix B: Contribution of group members
 
-See `report/work_split.md`.
+See `report/contributions.md`.

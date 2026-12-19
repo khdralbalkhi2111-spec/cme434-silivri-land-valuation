@@ -8,7 +8,7 @@
 * A line "*Figure N – caption (`path/to/image.png`)*" inserts the image with its caption.
 * "<!-- SCREENSHOTS -->" inserts every report/figures/*.png (app screenshots), numbered on.
 * Appendix A (private listing references) is NOT included; it is a separate private file.
-* Appendix B is filled from report/work_split.md.
+* Appendix B is filled from report/contributions.md.
 """
 import re
 import sys
@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 import config as C  # noqa: E402
 
 MD = ROOT / "report" / "report.md"
-SPLIT = ROOT / "report" / "work_split.md"
+SPLIT = ROOT / "report" / "contributions.md"
 FIGS = ROOT / "report" / "figures"
 OUT = ROOT / "report" / "CME434_Report.docx"
 
@@ -195,7 +195,7 @@ def main():
     text = MD.read_text(encoding="utf-8").splitlines()
     start = next(i for i, ln in enumerate(text) if ln.startswith("## Abstract"))
     lines = text[start:]
-    # Appendix A is private; Appendix B is filled from work_split.md
+    # Appendix A is private; Appendix B is filled from contributions.md
     a = next((i for i, ln in enumerate(lines) if ln.startswith("## Appendix A")), len(lines))
     b = next((i for i, ln in enumerate(lines) if ln.startswith("## Appendix B")), len(lines))
     lines = lines[:a] + [
