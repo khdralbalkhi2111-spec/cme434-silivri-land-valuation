@@ -1,0 +1,9 @@
+Exported from Google Earth Engine on 2026-12-19 (project cme434-silivri-518201, script gee/silivri_features.js).
+Export area: rectangle 27.94–28.43 E, 41.00–41.40 N (the current OpenStreetMap district boundary
+plus a ~3 km margin). The older FAO GAUL 2015 outline was NOT used because it misses parts of the
+district. Checked: every district cell (955,411 cells = 860 km²) and every listing has a value.
+EPSG:32635, 30 m.
+Sentinel-2 SR median 2026-06-01..2026-11-30 (cloud <20%, SCL mask): ndvi, ndbi, mndwi.
+VIIRS DNB monthly mean 2025 (viirs); Copernicus DEM GLO-30 (elevation, slope);
+ESA WorldCover 2021 (builtup = class 50, landcover); JRC GHSL P2023A built-up 2015→2020 (builtup_change).
+RGB true-colour image: data/layers/imagery/silivri_s2_rgb.tif (10 m, 2026-07-20, cloud 0.0016%, same-pass mosaic).
