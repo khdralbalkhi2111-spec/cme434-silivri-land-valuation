@@ -158,7 +158,7 @@ resolutions is in `data/processed/data_dictionary.md`.
 * **Built-up change 2015–2020:** from JRC GHSL P2023A.
 
 Over the district, mean NDVI is 0.45 (mostly cropland), elevation ranges from 0 to 260 m, and slope
-reaches 46°.
+reaches 49°. The export area is the current OpenStreetMap district boundary plus a 3 km margin. An earlier export clipped to the outdated FAO GAUL 2015 outline left 37 listings without values, so it was replaced. All 955,411 district cells and every listing now have values.
 
 **OpenStreetMap layers.** Roads, transit stops, schools, hospitals, parks, coastline and rivers
 were downloaded on 19 December 2026 with OSMnx (© OpenStreetMap contributors, ODbL).
