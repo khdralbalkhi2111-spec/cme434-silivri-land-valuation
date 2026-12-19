@@ -1,0 +1,23 @@
+# PRIVATE: raw listings with URL and İlan No – never publish (assignment rule)
+data/raw/
+data/DEMO_DATA
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# private report appendix (İlan No + URLs)
+report/private/
+
+# working files (TKGM lookup lists contain mahalle/ada/parsel of private listings)
+tkgm_remaining_parcels.csv
+TKGM_HOWTO.md
+
+# local caches / tool settings
+cache/
+.claude/
+*.crdownload
+
+# user uploads made while testing the app
+data/uploads/*
+!data/uploads/.gitkeep

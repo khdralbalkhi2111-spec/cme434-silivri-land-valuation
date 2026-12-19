@@ -1,0 +1,2 @@
+# only needed once, to download OpenStreetMap layers (not needed by the hosted app)
+osmnx==2.2.0

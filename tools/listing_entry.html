@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>CME434 – Listing entry helper</title>
+<style>
+ body{font-family:system-ui,Segoe UI,sans-serif;margin:20px;max-width:1100px;background:#fafafa;color:#222}
+ h1{font-size:20px;margin:0 0 4px} .sub{color:#666;font-size:13px;margin-bottom:14px}
+ label{font-weight:600;font-size:13px;display:block;margin:10px 0 4px}
+ textarea,input{width:100%;box-sizing:border-box;font:13px Consolas,monospace;padding:6px;border:1px solid #bbb;border-radius:4px}
+ textarea{height:150px} .row{display:flex;gap:12px}.row>div{flex:1}
+ button{padding:8px 14px;margin:10px 8px 0 0;border:0;border-radius:4px;background:#1f6feb;color:#fff;font-weight:600;cursor:pointer}
+ button.alt{background:#555} button.del{background:#c62828;padding:2px 8px;margin:0}
+ #msg{margin-top:8px;font-size:13px} .err{color:#c62828}.ok{color:#2e7d32}
+ table{border-collapse:collapse;width:100%;margin-top:16px;font-size:12px;background:#fff}
+ th,td{border:1px solid #ddd;padding:4px 6px;text-align:left} th{background:#eee}
+ .preview td:first-child{font-weight:600;width:130px}
+</style></head><body>
+<h1>Listing entry helper – Silivri land listings</h1>
+<div class="sub">Mohammed Al-Kubaisi · Ahmad Khedar · Ibrahim Lihebi — Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab.
+Works offline; nothing is sent anywhere. Rows are kept in this browser until you download them.</div>
+
+<label>Your name (each member downloads their own file)</label>
+<input id="who" placeholder="e.g. ahmad">
+
+<label>1. Listing URL (copy from the address bar)</label>
+<input id="url" placeholder="https://www.sahibinden.com/ilan/...">
+
+<label>2. Paste the listing's details: select from the price down to "Kimden", Ctrl+C, then paste here</label>
+<textarea id="txt" placeholder="1.000.000 TL&#10;İlan No 1234567890&#10;İlan Tarihi 1 Aralık 2026&#10;İmar Durumu Villa&#10;m² 500&#10;Kaks (Emsal) 0,20&#10;Gabari 6.50&#10;Tapu Durumu Müstakil Tapulu&#10;Kimden Sahibinden"></textarea>
+
+<label>3. Coordinates (right-click the parcel in Google Maps, click the numbers, paste)</label>
+<input id="coord" placeholder="41.12345, 28.23456">
+
+<button onclick="parse()">Read fields</button>
+<button class="alt" onclick="clearInputs()">Clear</button>
+<div id="msg"></div>
+<table class="preview" id="prev"></table>
+<button id="addBtn" onclick="add()" style="display:none">✔ Add row</button>
+
+<h2 style="font-size:16px;margin-top:24px">Collected: <span id="count">0</span> rows</h2>
+<button onclick="download()">⬇ Download CSV</button>
+<button class="alt" onclick="if(confirm('Delete ALL rows in this browser?')){rows=[];save();render()}">Delete all</button>
+<table id="tbl"></table>
+
+<script>
+const COLS=["ilan_no","ilan_tarihi","url","imar_durumu","m2","fiyat_tl","emsal","gabari","tapu_durumu","kimden","latitude","longitude"];
+const MONTHS={ocak:1,şubat:2,subat:2,mart:3,nisan:4,mayıs:5,mayis:5,haziran:6,temmuz:7,ağustos:8,agustos:8,eylül:9,eylul:9,ekim:10,kasım:11,kasim:11,aralık:12,aralik:12};
+const BBOX=[27.95,41.02,28.42,41.38];
+let rows=JSON.parse(localStorage.getItem("cme434_rows")||"[]"), cur=null;
+const $=id=>document.getElementById(id);
+$("who").value=localStorage.getItem("cme434_who")||"";
+$("who").oninput=e=>localStorage.setItem("cme434_who",e.target.value);
+
+function field(t,label){
+  // value after the label, on the same line (tab/space) or the next line
+  const re=new RegExp(label+"\\s*[:\\t ]*\\n?\\s*([^\\n\\t]+)","i");
+  const m=t.match(re); return m?m[1].trim():"";
+}
+const trNum=s=>{s=(s||"").replace(/[^\d.,]/g,""); if(!s)return "";
+  if(/,\d{1,2}$/.test(s)) s=s.replace(/\./g,"").replace(",","."); // 0,20  1.234,5
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,"");   // 2.400  11.995.000
+  return s;};
+function trDate(s){const m=(s||"").toLowerCase().match(/(\d{1,2})\s+([a-zçğıöşü]+)\s+(\d{4})/);
+  if(m&&MONTHS[m[2]]) return `${m[3]}-${String(MONTHS[m[2]]).padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+  const d=(s||"").match(/(\d{1,2})[./](\d{1,2})[./](\d{4})/); return d?`${d[3]}-${d[2].padStart(2,"0")}-${d[1].padStart(2,"0")}`:s;}
+
+function parse(){
+  const t=$("txt").value.replace(/\r/g,""), url=$("url").value.trim(), c=$("coord").value;
+  const price=(t.match(/([\d.]{4,})\s*TL/)||[])[1];
+  let ilan=trNum(field(t,"İlan No"))||(url.match(/(\d{9,11})(\/detay)?\/?$/)||[])[1]||"";
+  const m2=trNum(field(t,"m²\\s*(?:\\(Brüt\\))?(?!\\s*Fiyat)"))||trNum(field(t,"Metrekare"));
+  const cm=c.match(/(-?\d+[.,]\d+)\s*[,; ]\s*(-?\d+[.,]\d+)/);
+  let lat=cm?parseFloat(cm[1].replace(",",".")):NaN, lon=cm?parseFloat(cm[2].replace(",",".")):NaN;
+  if(lat>BBOX[0]-1&&lat<BBOX[2]+1&&lon>40&&lon<42){[lat,lon]=[lon,lat];}
+  const emsal=field(t,"Kaks \\(Emsal\\)")||field(t,"Emsal"), gab=field(t,"Gabari");
+  cur={ilan_no:ilan, ilan_tarihi:trDate(field(t,"İlan Tarihi")), url,
+       imar_durumu:field(t,"İmar Durumu"), m2, fiyat_tl:trNum(price),
+       emsal:/belirtilmemi/i.test(emsal)?"":trNum(emsal), gabari:/belirtilmemi/i.test(gab)?"":trNum(gab),
+       tapu_durumu:field(t,"Tapu Durumu"), kimden:field(t,"Kimden"),
+       latitude:isNaN(lat)?"":lat, longitude:isNaN(lon)?"":lon};
+  const errs=[];
+  ["ilan_no","ilan_tarihi","url","imar_durumu","m2","fiyat_tl","latitude"].forEach(k=>{if(cur[k]===""||cur[k]===undefined)errs.push(k+" missing")});
+  if(cur.latitude!==""&&(cur.longitude<BBOX[0]||cur.longitude>BBOX[2]||cur.latitude<BBOX[1]||cur.latitude>BBOX[3]))errs.push("coordinate is outside Silivri");
+  if(rows.some(r=>r.ilan_no===cur.ilan_no))errs.push("this İlan No is already in your list");
+  if(cur.m2&&cur.fiyat_tl) cur._unit=Math.round(cur.fiyat_tl/cur.m2);
+  $("prev").innerHTML=COLS.map(k=>`<tr><td>${k}</td><td contenteditable data-k="${k}">${cur[k]??""}</td></tr>`).join("")+
+     (cur._unit?`<tr><td>TL/m²</td><td>${cur._unit.toLocaleString()}</td></tr>`:"");
+  $("msg").innerHTML=errs.length?`<span class="err">Check: ${errs.join(" · ")} (you can edit the cells above)</span>`:`<span class="ok">All fields read. Check them, then Add row.</span>`;
+  $("addBtn").style.display="inline-block";
+}
+function add(){
+  document.querySelectorAll("#prev td[data-k]").forEach(td=>cur[td.dataset.k]=td.innerText.trim());
+  if(!cur.ilan_no||!cur.m2||!cur.fiyat_tl||!cur.latitude){$("msg").innerHTML='<span class="err">ilan_no, m2, fiyat_tl and coordinates are required.</span>';return;}
+  if(rows.some(r=>r.ilan_no===cur.ilan_no)){$("msg").innerHTML='<span class="err">Duplicate İlan No.</span>';return;}
+  delete cur._unit; rows.push(cur); save(); render(); clearInputs();
+  $("msg").innerHTML='<span class="ok">Added. Next listing!</span>'; $("url").focus();
+}
+function clearInputs(){["url","txt","coord"].forEach(i=>$(i).value="");$("prev").innerHTML="";$("addBtn").style.display="none";cur=null;}
+function save(){localStorage.setItem("cme434_rows",JSON.stringify(rows));}
+function render(){
+  $("count").textContent=rows.length;
+  $("tbl").innerHTML="<tr><th>#</th>"+COLS.map(c=>`<th>${c}</th>`).join("")+"<th></th></tr>"+
+   rows.map((r,i)=>`<tr><td>${i+1}</td>`+COLS.map(c=>`<td>${c==="url"?"link":(r[c]??"")}</td>`).join("")+
+   `<td><button class="del" onclick="rows.splice(${i},1);save();render()">x</button></td></tr>`).join("");
+}
+function download(){
+  const q=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const csv="﻿"+[COLS.join(","),...rows.map(r=>COLS.map(c=>q(r[c])).join(","))].join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download=`listings_${($("who").value||"member").trim()}_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+render();
+</script></body></html>
