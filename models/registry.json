@@ -1,0 +1,16 @@
+{
+  "current": "v001",
+  "versions": [
+    {
+      "version": "v001",
+      "model": "RandomForest",
+      "trained_at": "2026-12-20T01:35:29",
+      "n_train": 300,
+      "cv_metrics": {
+        "R2": 0.7957105046948388,
+        "RMSE_TL_m2": 3136.2690530810983,
+        "R2_log": 0.8280813319022517
+      }
+    }
+  ]
+}

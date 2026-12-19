@@ -1,0 +1,4 @@
+model,config,R2,RMSE_TL_m2,R2_log,params
+RandomForest,0,0.7957105046948388,3136.2690530810983,0.8280813319022517,"{""n_estimators"": 300, ""max_depth"": null, ""min_samples_leaf"": 1, ""max_features"": 1.0}"
+LightGBM,0,0.7933115423134252,3154.629841341685,0.8249069487043597,"{""n_estimators"": 300, ""num_leaves"": 15, ""learning_rate"": 0.05, ""subsample"": 0.8, ""subsample_freq"": 1, ""colsample_bytree"": 0.8, ""min_child_samples"": 10}"
+XGBoost,0,0.7931253181923429,3156.0506654893884,0.8330292242320148,"{""n_estimators"": 300, ""max_depth"": 4, ""learning_rate"": 0.05, ""subsample"": 0.8, ""colsample_bytree"": 0.8}"
