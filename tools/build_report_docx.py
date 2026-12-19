@@ -5,7 +5,7 @@
 * Cover page from config.py (title, course, members with student numbers, supervisor, links).
 * Markdown subset: #/##/### headings, paragraphs, * / - bullets, 1. lists, tables, > notes,
   **bold**, *italic*, `code`.
-* A line "*Figure N – caption (`path/to/image.png`)*" inserts the image with its caption.
+* A line "*Figure N: caption (`path/to/image.png`)*" inserts the image with its caption.
 * "<!-- SCREENSHOTS -->" inserts every report/figures/*.png (app screenshots), numbered on.
 * Appendix A (private listing references) is NOT included; it is a separate private file.
 * Appendix B is filled from report/contributions.md.
@@ -86,7 +86,7 @@ def cover(doc):
         doc.add_paragraph()
     for text, size, bold in [(C.COURSE, 12, False),
                              ("Department of Computer Engineering", 12, False),
-                             ("CME434 Geographic Information Systems – Final Project", 13, True)]:
+                             ("CME434 Geographic Information Systems: Final Project", 13, True)]:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         r = p.add_run(text)
@@ -139,15 +139,15 @@ def body(doc, lines, fig_counter):
     while i < len(lines):
         ln = lines[i].rstrip()
         s = ln.strip()
-        fig = re.match(r"^\*(Figure \d+ – .*?)\s*\(`([^`]+)`\)\.?\*$", s)
+        fig = re.match(r"^\*(Figure \d+[:–] .*?)\s*\(`([^`]+)`\)\.?\*$", s)
         if not s or s == "---":
             flush()
         elif s == "<!-- SCREENSHOTS -->":
             flush()
             for png in sorted(FIGS.glob("*.png")):
                 fig_counter[0] += 1
-                name = re.sub(r"^\d+[_-]", "", png.stem).replace("_", " ")
-                add_figure(doc, png, f"Figure {fig_counter[0]} – Web GIS: {name}")
+                name = re.sub(r"^(fig_app_)?\d+[_-]", "", png.stem).replace("_", " ").capitalize()
+                add_figure(doc, png, f"Figure {fig_counter[0]}: {name} tab of the web GIS")
         elif s.startswith("<!--"):
             flush()
         elif fig:

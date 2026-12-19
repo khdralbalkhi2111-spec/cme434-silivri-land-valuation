@@ -2,7 +2,7 @@
 
 Each member was responsible for one part of the project and the matching report sections.
 
-## Mohammed Al-Kubaisi (2210213502) – Remote sensing and Google Earth Engine
+## Mohammed Al-Kubaisi (2210213502): Remote sensing and Google Earth Engine
 
 **Work**
 * Created the Google Earth Engine project (`cme434-silivri-518201`) and ran the script
@@ -18,7 +18,7 @@ Each member was responsible for one part of the project and the matching report 
 * §2 Study area (with Figure 1)
 * §4 Feature engineering: the remote-sensing part
 
-## Ahmad Khedar (2210213600) – Data collection, georeferencing and spatial statistics
+## Ahmad Khedar (2210213600): Data collection, georeferencing and spatial statistics
 
 **Work**
 * Collected the 300 "Satılık Arsa" listings by hand, following the privacy rules (no names or
@@ -37,7 +37,7 @@ Each member was responsible for one part of the project and the matching report 
 * §5 Spatial regression dataset and spatial autocorrelation
 * Appendix A (private)
 
-## Ibrahim Lihebi (2210213535) – Machine learning, value map and web GIS
+## Ibrahim Lihebi (2210213535): Machine learning, value map and web GIS
 
 **Work**
 * Trained and tuned Random Forest, XGBoost and LightGBM (3 configurations each).

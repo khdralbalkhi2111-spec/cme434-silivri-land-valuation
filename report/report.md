@@ -1,7 +1,7 @@
 # A GIS and ML-Based Land Parcel Valuation System for Decision Support
 ## Case study: Silivri, İstanbul
 
-**CME434 Geographic Information Systems – Final Project**
+**CME434 Geographic Information Systems: Final Project**
 Department of Computer Engineering, Karabük University
 
 | Name | Student number |
@@ -21,82 +21,79 @@ Date: December 2026
 ## Abstract
 
 Land prices in Silivri, the westernmost district of İstanbul, vary widely between coastal villa
-zones, the town centre and agricultural land inland. This project built a standalone web GIS that
-estimates land value per square metre for any location in the district.
-- **Listings:** 300 "Satılık Arsa" listings were collected by hand, and every one was located on
-  the official TKGM cadastre using its ada/parsel numbers.
-- **Features:** each listing was described by 31 features: listing attributes, nine
-  remote-sensing layers from Google Earth Engine (Sentinel-2, VIIRS, Copernicus DEM, ESA WorldCover,
-  JRC GHSL) and distances to OpenStreetMap features.
-- **Spatial pattern:** asking prices are strongly clustered in space (Global Moran's I = 0.581,
-  p = 0.001).
-- **Models:** Random Forest, XGBoost and LightGBM were tuned and compared with 2 km spatial block
-  cross-validation. The best model, Random Forest, reached R² = 0.796 and RMSE =
-  3,136 TL/m².
-- **Drivers of value:** SHAP analysis shows that zoning (farmland vs. building land), night-time
-  lights (a proxy for urbanisation), plot size and distance to the coast are the main drivers.
-- **Outputs:** the model was used to draw a 100 m land value map and a price index. The Streamlit
-  decision support system offers valuation, a fair-price check, search, scenarios and retraining.
+zones, the town centre and agricultural land inland. We built a standalone web GIS that estimates
+land value per square metre for any location in the district.
+
+We collected 300 "Satılık Arsa" listings by hand and located every one on the official TKGM
+cadastre from its ada and parsel numbers. Each listing is described by 31 features: listing
+attributes, nine remote-sensing layers from Google Earth Engine (Sentinel-2, VIIRS, Copernicus DEM,
+ESA WorldCover, JRC GHSL) and distances to OpenStreetMap features. Asking prices are strongly
+clustered in space (Global Moran's I = 0.581, p = 0.001).
+
+We tuned Random Forest, XGBoost and LightGBM and compared them with 2 km spatial block
+cross-validation. Random Forest was best, with R² = 0.796 and RMSE = 3,136 TL/m². SHAP analysis
+shows that value depends mainly on zoning (farmland or building land), night-time lights (a proxy
+for urbanisation), plot size and distance to the coast. The model produced a 100 m land value map
+and a price index, and the Streamlit decision support system offers valuation, a fair-price check,
+search, scenarios and retraining.
 
 ---
 
 ## 1. Introduction
 
-Land value information is needed by buyers and sellers, municipalities (property tax, expropriation),
-banks and planners. In Türkiye official appraisals are made by licensed valuation experts, which is
-slow and expensive. Many people therefore judge prices only from online listings. Listing prices are
-noisy, though, and they depend strongly on location.
+Buyers and sellers, municipalities (for property tax and expropriation), banks and planners all need
+land value information. In Türkiye, official appraisals are made by licensed valuation experts,
+which is slow and expensive, so many people judge prices only from online listings. Listing prices
+are noisy, though, and depend strongly on location.
 
-This project combines GIS and machine learning to give a quick, transparent, location-based
-estimate of land value. The work had four objectives:
+This project combines GIS and machine learning to give a quick, transparent estimate of land value
+based on location. It had four objectives:
 
 1. Build a geocoded dataset of land listings in Silivri with location features from remote sensing
    and OpenStreetMap.
 2. Test whether land prices are spatially clustered (Moran's I, LISA).
 3. Train and compare three tree-based machine-learning models with spatial cross-validation, and
    explain them with SHAP.
-4. Turn the best model into a land value map and a web GIS decision support system that is
-   independent of external services at run time.
+4. Turn the best model into a land value map and a web GIS decision support system that does not
+   depend on external services at run time.
 
-The results are guidance only. They are **not** an official appraisal (SPK lisanslı değerleme).
+The results are guidance only. They are not an official appraisal (SPK lisanslı değerleme).
 
 ## 2. Study area
 
 Silivri lies on the Marmara Sea coast at the western edge of İstanbul Province, about 65 km from the
-historic centre. It covers about 860 km² (computed from the OpenStreetMap district boundary in EPSG:32635). The district combines:
+historic centre. It covers about 860 km² (computed from the OpenStreetMap district boundary in
+EPSG:32635). Along the coast are Silivri centre, Selimpaşa, Kavaklı, Gümüşyaka and Çanta, with many
+summer houses and villa zones. Inland villages such as Değirmenköy, Çanta Balaban, Sancaktepe,
+Kurfallı and Seymen are surrounded mostly by agricultural land ("tarla"). The D-100 and TEM (O-3)
+motorways and the expansion of İstanbul towards Thrace put the district under growth pressure.
 
-* **coastal settlements:** Silivri centre, Selimpaşa, Kavaklı, Gümüşyaka and Çanta, with many
-  summer houses and villa zones;
-* **inland villages:** Değirmenköy, Çanta Balaban, Sancaktepe, Kurfallı, Seymen and others, where
-  most land is still agricultural ("tarla");
-* **growth pressure** from the D-100 and TEM (O-3) motorways and from the expansion of İstanbul
-  towards Thrace.
+Figure 1 is a true-colour Sentinel-2 Level-2A image of the district taken on 20 July 2026, with
+0.0016 % cloud cover. All tiles from the same satellite pass were mosaicked in Google Earth Engine
+(file `data/layers/imagery/silivri_s2_rgb.tif`, 10 m).
 
-**Figure 1** shows a true-colour Sentinel-2 Level-2A image of the district taken on
-**20 July 2026**, with 0.0016 % cloud cover. All tiles from the same satellite pass were mosaicked
-in Google Earth Engine (file `data/layers/imagery/silivri_s2_rgb.tif`, 10 m).
-
-*Figure 1 – Sentinel-2 true-colour image of Silivri, 2026-07-20 (`outputs/sentinel2_rgb.png`).*
+*Figure 1: Sentinel-2 true-colour image of Silivri, 2026-07-20 (`outputs/sentinel2_rgb.png`).*
 
 ## 3. Data collection
 
 ### 3.1 Listings
 
-* **Collection:** 300 "Satılık Arsa" listings in Silivri were recorded by hand from publicly
-  visible listing pages, published between **5 and 18 December 2026**. No scraping or automation
-  tools were used.
-* **Fields recorded:** İlan No, İlan Tarihi, URL, İmar Durumu, m², Fiyat (TL), Emsal, Gabari,
-  Tapu Durumu, Kimden, plus mahalle, ada and parsel.
-* **Privacy:** no seller or agent names, phone numbers or office addresses were recorded. İlan No
-  and URL are kept only in a private, git-ignored file. They are not in the public dataset,
-  GitHub or Zenodo, and appear only in the private Appendix A.
-* **Cleaning:** duplicates were removed with `tools/clean_listings.py`. Rare zoning labels were
-  merged into the project classes:
-  * Arazi and Tarla + Bağ → Tarla
-  * Ticari + Konut → Konut + Ticari
-  * Belirtilmemiş, Muhtelif and Özel Kullanım → Diğer
+We recorded 300 "Satılık Arsa" listings in Silivri by hand from publicly visible listing pages
+published between 5 and 18 December 2026, without scraping or automation tools. For each listing we
+recorded İlan No, İlan Tarihi, URL, İmar Durumu, m², Fiyat (TL), Emsal, Gabari, Tapu Durumu, Kimden,
+mahalle, ada and parsel.
 
-**Table 1 – Listings by zoning class (asking price per m²)**
+We did not record seller or agent names, phone numbers or office addresses. İlan No and URL are kept
+in a private, git-ignored file and appear only in the private Appendix A, not in the public dataset,
+on GitHub or on Zenodo.
+
+Duplicates were removed with `tools/clean_listings.py`, and rare zoning labels were merged into the
+project classes:
+* Arazi and Tarla + Bağ became Tarla.
+* Ticari + Konut became Konut + Ticari.
+* Belirtilmemiş, Muhtelif and Özel Kullanım became Diğer.
+
+**Table 1: Listings by zoning class (asking price per m²)**
 
 | İmar class | n | Min TL/m² | Median TL/m² | Max TL/m² |
 |---|---:|---:|---:|---:|
@@ -109,117 +106,114 @@ in Google Earth Engine (file `data/layers/imagery/silivri_s2_rgb.tif`, 10 m).
 | Sanayi | 2 | 2,377 | 8,688 | 15,000 |
 | **All** | **300** | **569** | **3,542** | **35,714** |
 
-Plot sizes range from 113 m² to 76,747 m² (median 844 m²).
-- **Title:** 181 listings have a full title (müstakil tapu), 118 a shared title (hisseli tapu) and
-  1 a tahsis title.
-- **Seller:** 260 were posted by estate agents, 39 by owners and 1 by a construction company.
-- **Emsal:** only 75 listings state an emsal (floor-area ratio), mostly building plots.
+Plot sizes range from 113 m² to 76,747 m² (median 844 m²). 181 listings have a full title (müstakil
+tapu), 118 a shared title (hisseli tapu) and 1 a tahsis title. Estate agents posted 260 of the
+listings, owners 39 and a construction company 1. Only 75 listings state an emsal (floor-area
+ratio), mostly building plots.
 
 ### 3.2 Coordinates from the cadastre
 
-Listing pages show only an approximate map, so each listing was located from its **mahalle, ada and
-parsel** using the official TKGM Parsel Sorgu web application (parselsorgu.tkgm.gov.tr):
+Listing pages show only an approximate map, so we located each listing from its mahalle, ada and
+parsel in the official TKGM Parsel Sorgu web application (parselsorgu.tkgm.gov.tr):
 1. Each parcel was queried by hand through the normal web interface.
 2. The coordinate of the parcel centre was read from the map.
-3. When a parcel was not found under the mahalle given in the listing, the neighbouring mahalle
-   was checked. Three listings turned out to belong to a different mahalle than stated (e.g. Fener
-   instead of Akören or Çanta Balaban, and Sancaktepe instead of Çanta Balaban).
+3. When a parcel was not found under the mahalle given in the listing, we checked the neighbouring
+   mahalle. Three listings belonged to a different mahalle than stated (Fener instead of Akören or
+   Çanta Balaban, and Sancaktepe instead of Çanta Balaban).
 4. Two Selimpaşa listings (ada 50 parsel 6 and ada 106 parsel 6) returned "Kayıt Bulunamadı"
-   (no record) in repeated queries, probably because they carry pre-renewal cadastral numbers.
-   They were removed rather than placed by guess, and replaced by two new listings, so all
-   **300** listings in the dataset are located on the cadastre.
-5. Where a listing's ada/parsel was in doubt, the TKGM parcel area (tapu alanı) was compared
+   (no record) in repeated queries, probably because they carry pre-renewal cadastral numbers. We
+   removed them instead of guessing a location and replaced them with two new listings, so all 300
+   listings in the dataset are located on the cadastre.
+5. Where a listing's ada and parsel were in doubt, we compared the TKGM parcel area (tapu alanı)
    with the listed m². In one Çayırdere listing the details table gave ada 4174 parsel 3
    (21,733 m² in TKGM), while the description gave ada 4166 parsel 2 (7,107.50 m², matching the
-   listed 7,107 m²); the matching parcel was used.
-6. Every coordinate was audited with `tools/audit_coordinates.py`. Each one matches its TKGM
-   reading. There are no duplicate coordinates and none outside the district. All points lie inside the
-   OpenStreetMap boundary of their mahalle, except two that lie 14 m and 81 m over the edge, which is
-   within the expected difference between OSM and cadastral boundaries.
+   listed 7,107 m²). We used the matching parcel.
+6. We audited every coordinate with `tools/audit_coordinates.py`. Each one matches its TKGM
+   reading, none are duplicated and none fall outside the district. All points lie inside the
+   OpenStreetMap boundary of their mahalle except two, which lie 14 m and 81 m over the edge. That
+   is within the usual difference between OSM and cadastral boundaries.
 
 TKGM limits the number of queries per day, so the lookups were spread over several sessions.
 
 ## 4. Feature engineering
 
-Each listing point was described by **31 features** in three groups. Distances and buffers were
-computed in WGS 84 / UTM zone 35N (EPSG:32635). Raster values are the mean within a 100 m radius
-of the point; land cover is the class at the point. The complete table with sources and
-resolutions is in `data/processed/data_dictionary.md`.
+Each listing point is described by 31 features in three groups. Distances and buffers were computed
+in WGS 84 / UTM zone 35N (EPSG:32635). Raster values are the mean within a 100 m radius of the
+point, and land cover is the class at the point. `data/processed/data_dictionary.md` lists every
+feature with its source and resolution.
 
-**Table 2 – Feature groups**
+**Table 2: Feature groups**
 
 | Group | Features | Source |
 |---|---|---|
 | Listing attributes (14) | log plot area, emsal, gabari, hisseli tapu (0/1), sahibinden (0/1), 9 one-hot İmar classes | listings |
-| Remote sensing (9) | NDVI, NDBI, MNDWI, night lights, elevation, slope, built-up share, built-up change 2015–2020, land-cover class | GEE (below) |
+| Remote sensing (9) | NDVI, NDBI, MNDWI, night lights, elevation, slope, built-up share, built-up change 2015-2020, land-cover class | GEE (below) |
 | Accessibility (8) | distance to city centre, main roads, transit stops, schools, hospitals, parks, coastline, rivers | OpenStreetMap |
 
-**Remote-sensing layers.** All layers were produced with one Google Earth Engine script
-(`gee/silivri_features.js`) and exported as GeoTIFF (30 m, EPSG:32635) clipped to the district:
+**Remote-sensing layers.** One Google Earth Engine script (`gee/silivri_features.js`) produced all
+layers and exported them as GeoTIFF (30 m, EPSG:32635), clipped to the district:
 
-* **NDVI, NDBI and MNDWI:** from a Sentinel-2 SR Harmonized median composite of
-  1 June – 30 November 2026. Images have < 20 % cloud, and clouds and shadows were masked with
-  the SCL band.
-* **Night lights:** VIIRS DNB monthly radiance.
-* **Elevation and slope:** from the Copernicus DEM GLO-30.
-* **Built-up share and land cover:** from ESA WorldCover 2021.
-* **Built-up change 2015–2020:** from JRC GHSL P2023A.
+* NDVI, NDBI and MNDWI come from a Sentinel-2 SR Harmonized median composite of 1 June to
+  30 November 2026, using images with less than 20 % cloud, with clouds and shadows masked by the
+  SCL band.
+* Night lights are VIIRS DNB monthly radiance.
+* Elevation and slope come from the Copernicus DEM GLO-30.
+* Built-up share and land cover come from ESA WorldCover 2021.
+* Built-up change from 2015 to 2020 comes from JRC GHSL P2023A.
 
 Over the district, mean NDVI is 0.45 (mostly cropland), elevation ranges from 0 to 260 m, and slope
-reaches 49°. The export area is the current OpenStreetMap district boundary plus a 3 km margin. An earlier export clipped to the outdated FAO GAUL 2015 outline left 37 listings without values, so it was replaced. All 955,411 district cells and every listing now have values.
+reaches 49°. The export area is the current OpenStreetMap district boundary plus a 3 km margin. An
+earlier export, clipped to the outdated FAO GAUL 2015 outline, left 37 listings without values and
+was replaced. All 955,411 district cells and every listing now have values.
 
 **OpenStreetMap layers.** Roads, transit stops, schools, hospitals, parks, coastline and rivers
 were downloaded on 19 December 2026 with OSMnx (© OpenStreetMap contributors, ODbL).
 
-**Target variable.** The target is the asking price per m² (TL/m²). Models were trained on
-log(TL/m²) because the distribution is strongly right-skewed. Predictions are transformed back.
+**Target variable.** The target is the asking price per m² (TL/m²). Because its distribution is
+strongly right-skewed, the models were trained on log(TL/m²) and the predictions transformed back.
 
 ## 5. Spatial regression dataset and spatial autocorrelation
 
-**Outputs.** The pipeline (`scripts/02_build_dataset.py`) writes:
-* `data/processed/value_points` in GPKG, SHP, GeoJSON and CSV formats;
-* `data/processed/regression_dataset.csv`: one row per listing with listing_id, latitude,
-  longitude, x and y (EPSG:32635), unit_tl_m2 (label) and the 31 features. As the brief requires,
-  İlan No is **not** published. The public file uses an anonymous listing_id. A private copy with
-  ilan_no (`data/raw/private/regression_dataset_private.csv`) links each row to Appendix A;
+The pipeline (`scripts/02_build_dataset.py`) writes three outputs:
+* `data/processed/value_points` in GPKG, SHP, GeoJSON and CSV formats.
+* `data/processed/regression_dataset.csv`, with one row per listing: listing_id, latitude,
+  longitude, x and y (EPSG:32635), unit_tl_m2 (the label) and the 31 features. As the brief
+  requires, İlan No is not published; the public file uses an anonymous listing_id. A private copy
+  with ilan_no (`data/raw/private/regression_dataset_private.csv`) links each row to Appendix A.
 * `data/processed/data_dictionary.md`.
 
-**Global test.** Spatial autocorrelation of log(TL/m²) was tested with Global Moran's I using
-k-nearest-neighbour weights (k = 8, row-standardised) and 999 permutations.
+We tested spatial autocorrelation of log(TL/m²) with Global Moran's I, using k-nearest-neighbour
+weights (k = 8, row-standardised) and 999 permutations.
 
-* Global Moran's I = **0.581**, E[I] = −0.003, z = 21.8 (permutation), p = **0.001** (n = 300).
-* LISA clusters (p < 0.05): High-High **80**, Low-Low **65**, High-Low **7**, Low-High **6**,
-  not significant **142**.
+* Global Moran's I = 0.581, E[I] = −0.003, z = 21.8 (permutation), p = 0.001 (n = 300).
+* LISA clusters (p < 0.05): High-High 80, Low-Low 65, High-Low 7, Low-High 6, not significant 142.
 
-*Figure 2 – LISA cluster map (`outputs/lisa_map.png`).*
+*Figure 2: LISA cluster map (`outputs/lisa_map.png`).*
 
-**Interpretation.** Prices are clearly not random in space.
-- **High-High clusters** follow the Marmara coast. They are densest in the south-west around
-  Gümüşyaka and Çanta, and continue east through Silivri centre to Selimpaşa, Kavaklı and Ortaköy,
-  where land is zoned for housing and villas.
-- **Low-Low clusters** cover the inland agricultural belt: Değirmenköy in the west, the
-  Çanta Balaban – Sancaktepe – Küçük Kılıçlı area in the centre, and the northern villages around
-  Çayırdere.
-- **Outliers:** the few High-Low points are building plots inside farmland areas. The Low-High
-  points are farmland plots next to the coastal villa zones.
-- **Implication:** the positive autocorrelation means that a random train/test split would
-  overstate model accuracy. This is why spatial block cross-validation is used in Section 6.
+High-High clusters follow the Marmara coast. They are densest in the south-west around Gümüşyaka
+and Çanta and continue east through Silivri centre to Selimpaşa, Kavaklı and Ortaköy, where land is
+zoned for housing and villas. Low-Low clusters cover the inland agricultural belt: Değirmenköy in the
+west, the area of Çanta Balaban, Sancaktepe and Küçük Kılıçlı in the centre, and the northern villages
+around Çayırdere. The few High-Low points are building plots inside farmland, and the Low-High
+points are farmland plots next to the coastal villa zones.
+
+Because of this positive autocorrelation, a random train/test split would overstate model accuracy,
+so Section 6 uses spatial block cross-validation.
 
 ## 6. Model development and evaluation
 
-**Models.** Random Forest (Breiman, 2001), XGBoost (Chen & Guestrin, 2016) and LightGBM (Ke et al.,
-2017). All three handle non-linear effects and mixed feature types without scaling.
+We compared Random Forest (Breiman, 2001), XGBoost (Chen & Guestrin, 2016) and LightGBM (Ke et al.,
+2017). All three handle non-linear effects and mixed feature types without scaling. Each was tuned
+over three hyper-parameter configurations covering tree depth, number of trees, learning rate and
+leaf size (`outputs/model_tuning_all.csv`).
 
-**Tuning.** Three hyper-parameter configurations per model, covering tree depth, number of trees,
-learning rate and leaf size (`outputs/model_tuning_all.csv`).
-
-**Validation.** Spatial block cross-validation was used:
+Validation used spatial block cross-validation:
 1. Listings were assigned to 2 km × 2 km blocks.
 2. The blocks were split into 5 folds with GroupKFold, so that test points are never next to
    training points from the same block (Roberts et al., 2017).
 3. Metrics were computed on TL/m² after back-transformation.
 
-**Table 3 – Model comparison (spatial 5-fold CV, n = 300, 128 blocks)**
+**Table 3: Model comparison (spatial 5-fold CV, n = 300, 128 blocks)**
 
 | Model | Best config | R² | RMSE (TL/m²) | R² (log scale) |
 |---|---|---:|---:|---:|
@@ -227,115 +221,110 @@ learning rate and leaf size (`outputs/model_tuning_all.csv`).
 | LightGBM | 300 trees, 15 leaves, learning rate 0.05 | 0.793 | 3,155 | 0.825 |
 | XGBoost | 300 trees, depth 4, learning rate 0.05 | 0.793 | 3,156 | 0.833 |
 
-The three models perform very similarly: R² differs by only 0.003 on the TL/m² scale and by
-0.008 on the log scale (where XGBoost is marginally ahead). Random Forest, the best on the
-original TL/m² scale used for valuation, was refitted on all 300 listings and saved as version
-**v001** (20 December 2026) in `models/registry.json`.
+The three models perform almost equally: R² differs by 0.003 on the TL/m² scale and by 0.008 on the
+log scale, where XGBoost is slightly ahead. Random Forest is best on the TL/m² scale used for
+valuation, so it was refitted on all 300 listings and saved as version v001 (20 December 2026) in
+`models/registry.json`.
 
-*Figure 3 – Observed vs. predicted TL/m² (`outputs/observed_vs_predicted.png`).*
-*Figure 4 – SHAP summary (`outputs/shap_summary.png`).*
+*Figure 3: Observed vs. predicted TL/m² (`outputs/observed_vs_predicted.png`).*
+*Figure 4: SHAP summary (`outputs/shap_summary.png`).*
 
-**Explanation with SHAP.** SHAP values (Lundberg & Lee, 2017) show which features drive the
-predictions (mean |SHAP| on log TL/m², `outputs/shap_importance.csv`):
-- **Zoning (0.55):** the strongest effect is whether the land is farmland (İmar = Tarla). Tarla
-  lowers the predicted value sharply.
-- **Night-time lights (0.27):** brighter VIIRS radiance, i.e. more urbanised surroundings, raises
-  the value. This remote-sensing layer is the strongest location signal.
-- **Plot size (0.15):** larger plots have a lower price per m².
-- **Built-up change 2015–2020 and distance to the coast (0.05 each):** areas that were built up
-  recently, and plots close to the sea, are valued higher.
-- **Other features:** NDBI, distances to rivers and parks, slope and NDVI add small corrections
-  (≤ 0.02 each).
+SHAP values (Lundberg & Lee, 2017) show which features drive the predictions. The numbers below are
+mean |SHAP| on log TL/m² (`outputs/shap_importance.csv`):
+- Zoning (0.55) has the strongest effect. Farmland (İmar = Tarla) lowers the predicted value sharply.
+- Night-time lights (0.27) are the strongest location signal: brighter VIIRS radiance, meaning more
+  urbanised surroundings, raises the value.
+- Plot size (0.15): larger plots have a lower price per m².
+- Built-up change from 2015 to 2020 and distance to the coast (0.05 each): recently built-up areas
+  and plots close to the sea are valued higher.
+- NDBI, distances to rivers and parks, slope and NDVI add small corrections (0.02 or less each).
 
 ## 7. Land value mapping
 
-**Method.** The district was covered with a 100 m grid of **86,104** cells:
+We covered the district with a 100 m grid of 86,104 cells:
 1. For each cell the same 31 features were computed.
 2. The best model predicted TL/m² for a *typical parcel*: Konut zoning, the median plot area and
    the median emsal.
-3. A **price index** was derived from these predictions, with the district median = 100.
+3. A price index was derived from these predictions, with the district median = 100.
 
-*Figure 5 – Predicted land value, TL/m² (`outputs/land_value_map.png`).*
-*Figure 6 – Land price index (`outputs/price_index_map.png`).*
+*Figure 5: Predicted land value, TL/m² (`outputs/land_value_map.png`).*
+*Figure 6: Land price index (`outputs/price_index_map.png`).*
 
-**Results.** The map's median value is **4,748** TL/m², and values range from **2,646** to
-**30,261** TL/m² (index 56–637).
-- **Highest values:** the coastal strip, above all Silivri centre and Selimpaşa (about 28.20–28.30 E)
-  and the Kavaklı – Ortaköy coast in the east. Gümüşyaka on the south-west coast is also high.
-- **Middle values:** a belt of about 7,000–13,000 TL/m² a few kilometres behind the coast, with a
-  few isolated high spots inland.
-- **Lowest values:** the forested north and the agricultural interior, at about 3,000–5,000 TL/m².
-  Village centres appear as brighter patches because of their night lights and built-up area.
-- **Caution:** the map is for a *typical Konut parcel* everywhere. Most inland land is zoned Tarla
-  and would be valued far lower, as Table 1 shows.
+The map's median value is 4,748 TL/m², and values range from 2,646 to 30,261 TL/m² (index 56 to 637).
+Values are highest on the coastal strip, above all in Silivri centre and Selimpaşa (about 28.20 to
+28.30 E) and on the Kavaklı and Ortaköy coast in the east; Gümüşyaka on the south-west coast is also
+high. A belt of about 7,000 to 13,000 TL/m² lies a few kilometres behind the coast, with a few
+isolated high spots inland. The forested north and the agricultural interior are lowest, at about
+3,000 to 5,000 TL/m², and village centres show up as brighter patches because of their night lights
+and built-up area.
+
+The map shows a typical Konut parcel everywhere. Most inland land is zoned Tarla and would be valued
+far lower, as Table 1 shows.
 
 ## 8. Decision support system
 
-**Architecture.** The system is a Streamlit web application (`app/streamlit_app.py`) with
-Folium/Leaflet maps. It is **standalone**: all raster and vector layers, the trained models and all
-processing are stored and run on the backend. There are no calls to Google Earth Engine or Google
-Maps at run time, and the online basemap is optional. Models are versioned, so a newly trained
-model can be compared with the current one before it is accepted.
+The system is a Streamlit web application (`app/streamlit_app.py`) with Folium/Leaflet maps. It is
+standalone: all raster and vector layers and the trained models are stored on the backend, and all
+processing runs there. It makes no calls to Google Earth Engine or Google Maps at run time, and the
+online basemap is optional. Models are versioned, so a newly trained model can be compared with the
+current one before it is accepted.
 
-**Functions** (one tab each; screenshots in Figures 7 onwards):
+Each function has its own tab (screenshots from Figure 7 onwards):
 
-1. **Value map:** click anywhere to get the predicted TL/m² and see nearby listings.
-2. **Fair-price check:** enter a parcel and its asking price. The system labels it underpriced,
+1. Value map: click anywhere to get the predicted TL/m² and see nearby listings.
+2. Fair-price check: enter a parcel and its asking price, and the system labels it underpriced,
    fair (±15 %) or overpriced.
-3. **Search:** find listings by budget, area and zoning, ranked by best value
-   (asking ÷ predicted).
-4. **Filter:** show listings and predictions by zoning and value class.
-5. **Scenarios:** change the emsal, or add a transit station or park, and see the value change.
-6. **Price index map:** predicted TL/m² per grid cell as an index (study-area median = 100), with
-   a legend.
-7. **Upload and update:** upload new listings or feature data (CSV or GeoJSON) following the
-   template. Columns and coordinates are validated and errors are explained. The model is
-   retrained, and the new maps, price index and accuracy are shown before and after, with the
-   model version and date.
-8. **Download:** valuation results as CSV, GeoJSON and GeoTIFF.
-9. **About:** data, features, model, the standalone backend, the model comparison table and the
-   SHAP and LISA figures.
+3. Search: find listings by budget, area and zoning, ranked by best value (asking ÷ predicted).
+4. Filter: show listings and predictions by zoning and value class.
+5. Scenarios: change the emsal, or add a transit station or park, and see the value change.
+6. Price index map: predicted TL/m² per grid cell as an index (study-area median = 100), with a
+   legend.
+7. Upload and update: upload new listings or feature data (CSV or GeoJSON) following the template.
+   Columns and coordinates are validated, and errors are explained. The model is retrained, and the
+   maps, price index and accuracy are shown before and after, with the model version and date.
+8. Download: valuation results as CSV, GeoJSON and GeoTIFF.
+9. About: data, features, model, the standalone backend, the model comparison table and the SHAP
+   and LISA figures.
 
 <!-- SCREENSHOTS -->
 
-The project title, the names of all group members and the supervisor, and the "guidance only"
-note are shown at the top of every page.
+Every page shows the project title, the names of all group members and the supervisor, and the
+"guidance only" note at the top.
 
 ## 9. Findings and limitations
 
 **Findings**
-* Land value in Silivri is dominated by **zoning**. Building land (Konut, Villa, Konut + Ticari)
-  has a median asking price five to six times higher than agricultural land (Tarla).
-* After zoning, the strongest location factors are **urbanisation**, measured by night-time lights
-  and recent built-up growth, and **proximity to the coast**. This matches the summer-house and
-  villa market along the Marmara shore.
-* Prices are **spatially clustered**, which justifies both the spatial features and the spatial
+* Zoning dominates land value in Silivri. Building land (Konut, Villa, Konut + Ticari) has a median
+  asking price five to six times higher than agricultural land (Tarla).
+* After zoning, the strongest location factors are urbanisation, measured by night-time lights and
+  recent built-up growth, and proximity to the coast. This matches the summer-house and villa
+  market along the Marmara shore.
+* Prices are spatially clustered, which justifies both the spatial features and the spatial
   cross-validation.
 
 **Limitations**
-* **Asking prices are not transaction prices.** They are usually higher and can be speculative.
-* **Short time window.** All listings come from two weeks in December 2026. There is no time trend.
-* **Coordinates are approximate.** A coordinate is the visible centre of the parcel on the TKGM map,
-  and a few listings had to be reassigned to a neighbouring mahalle.
-* **Hisseli listings.** Shared-title (hisseli) listings may advertise a share of a larger parcel,
-  which adds noise to the price per m².
-* **Imbalanced sample.** Some zoning classes are very small (Sanayi 2, Diğer 3, Konut + Ticari 3),
-  so predictions for them are uncertain.
-* **Remote-sensing layers** describe 2021–2026 conditions at 30 m–463 m resolution.
+* Asking prices are not transaction prices. They are usually higher and can be speculative.
+* All listings come from two weeks in December 2026, so there is no time trend.
+* A coordinate is the visible centre of the parcel on the TKGM map, and a few listings had to be
+  reassigned to a neighbouring mahalle.
+* Shared-title (hisseli) listings may advertise a share of a larger parcel, which adds noise to the
+  price per m².
+* Some zoning classes are very small (Sanayi 2, Diğer 3, Konut + Ticari 3), so predictions for them
+  are uncertain.
+* The remote-sensing layers describe 2021 to 2026 conditions at 30 m to 463 m resolution.
 
 ## 10. Conclusion
 
 This project combined hand-collected land listings, the official cadastre, Google Earth Engine
-remote sensing and OpenStreetMap in one reproducible GIS and machine-learning pipeline for
-Silivri.
-- **Accuracy:** the best model, Random Forest, explains about **80 %** of the variation in
-  asking prices (R² = 0.796, RMSE = 3,136 TL/m²) under strict spatial cross-validation.
-- **Drivers:** zoning, urbanisation (night lights), plot size and coastal location are the key
-  drivers of value.
-- **System:** the resulting web GIS gives quick, explainable estimates and a fair-price check for
-  any location in the district. It can be updated with new listings without changing the code.
-- **Future work:** use transaction prices (e.g. from TKGM or municipal records), collect over a
-  longer period, and add zoning-plan layers.
+remote sensing and OpenStreetMap in one reproducible GIS and machine-learning pipeline for Silivri.
+Under spatial cross-validation the best model, Random Forest, explains about 80 % of the variation
+in asking prices (R² = 0.796, RMSE = 3,136 TL/m²). Zoning, urbanisation (night lights), plot size
+and coastal location are the main drivers of value.
+
+The web GIS gives quick, explainable estimates and a fair-price check for any location in the
+district, and it can be updated with new listings without changing the code. Future work could use
+transaction prices (for example from TKGM or municipal records), collect listings over a longer
+period, and add zoning-plan layers.
 
 ## References
 
@@ -353,12 +342,11 @@ Silivri.
 * Roberts, D. R., et al. (2017). Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. *Ecography*, 40(8), 913–929.
 * Zanaga, D., et al. (2022). ESA WorldCover 10 m 2021 v200. Zenodo. https://doi.org/10.5281/zenodo.7254221
 * OpenStreetMap contributors (2026). Planet dump, retrieved 19 December 2026. ODbL.
-* TKGM – Tapu ve Kadastro Genel Müdürlüğü. Parsel Sorgu Uygulaması. https://parselsorgu.tkgm.gov.tr
+* TKGM (Tapu ve Kadastro Genel Müdürlüğü). Parsel Sorgu Uygulaması. https://parselsorgu.tkgm.gov.tr
 
-## Appendix A (PRIVATE – not on GitHub or Zenodo): listing references
+## Appendix A (private, not on GitHub or Zenodo): listing references
 
-Submitted to the supervisor only. Table of listing_id, İlan No and URL, generated from the private
-file `data/raw/listings_collected.csv`.
+Submitted to the supervisor only. Table of listing_id, İlan No and URL for every listing.
 
 ## Appendix B: Contribution of group members
 
