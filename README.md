@@ -17,7 +17,7 @@
 
 📦 **GitHub:** https://github.com/khdralbalkhi2111-spec/cme434-silivri-land-valuation
 
-🌐 **Hosted system:** https://YOUR-APP.streamlit.app  *(replace after deployment)*
+🌐 **Hosted system:** https://cme434-silivri-land-valuation-slgzpu3jf4vhoy5jz3etjm.streamlit.app
 
 > ⚠️ Results are guidance only. They are **not** an official appraisal by a licensed valuation expert.
 
