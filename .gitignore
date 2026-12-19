@@ -21,3 +21,4 @@ cache/
 # user uploads made while testing the app
 data/uploads/*
 !data/uploads/.gitkeep
+GITHUB_STEPS.md
