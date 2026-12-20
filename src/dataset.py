@@ -84,7 +84,7 @@ def regression_table(g: gpd.GeoDataFrame, private: bool) -> pd.DataFrame:
 
 
 def public_points(g: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
-    """Only what the model needs – no URL, no İlan No (assignment privacy rule)."""
+    """Keep only the columns the model needs. URL and İlan No stay out (assignment privacy rule)."""
     cols = ["listing_id", "ilan_tarihi", "imar_durumu", "m2", "fiyat_tl", "emsal", "gabari",
             "tapu_durumu", "kimden", "latitude", "longitude", "x", "y", C.TARGET] + C.FEATURES
     cols = list(dict.fromkeys(c for c in cols if c in g.columns))

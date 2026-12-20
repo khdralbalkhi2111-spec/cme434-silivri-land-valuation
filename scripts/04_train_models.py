@@ -37,7 +37,7 @@ ax.scatter(df[C.TARGET], oof, s=12, alpha=0.6)
 lim = [0, max(df[C.TARGET].max(), oof.max()) * 1.05]
 ax.plot(lim, lim, "k--", lw=1)
 ax.set(xlim=lim, ylim=lim, xlabel="Observed TL/m²", ylabel="Predicted TL/m² (spatial CV)",
-       title=f"{meta['model']} – out-of-fold predictions")
+       title=f"{meta['model']}: out-of-fold predictions")
 fig.tight_layout()
 fig.savefig(C.OUTPUTS / "observed_vs_predicted.png", dpi=200)
 
@@ -61,14 +61,14 @@ try:
     import shap
     plt.figure()
     shap.summary_plot(sv, X, show=False, max_display=20)
-    plt.title(f"SHAP – {meta['model']} (impact on log TL/m²)")
+    plt.title(f"SHAP, {meta['model']} (impact on log TL/m²)")
     plt.tight_layout()
     plt.savefig(C.OUTPUTS / "shap_summary.png", dpi=200, bbox_inches="tight")
 except Exception:
     pass
 fig, ax = plt.subplots(figsize=(7, 6))
 imp.head(20)[::-1].plot.barh(ax=ax)
-ax.set(xlabel="mean |SHAP| (log TL/m²)", title=f"Feature importance – {meta['model']}")
+ax.set(xlabel="mean |SHAP| (log TL/m²)", title=f"Feature importance: {meta['model']}")
 fig.tight_layout()
 fig.savefig(C.OUTPUTS / "shap_importance.png", dpi=200)
 print("\nTop features:\n" + imp.head(10).round(4).to_string())

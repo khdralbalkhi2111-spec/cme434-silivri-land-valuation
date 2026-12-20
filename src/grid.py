@@ -47,7 +47,7 @@ def default_parcel(train: pd.DataFrame | None = None) -> dict:
 
 
 def base_features(rebuild=False) -> pd.DataFrame:
-    """Location features of every grid cell (cached – they never change)."""
+    """Location features of every grid cell (cached, since they never change)."""
     if GRID_FEATS.exists() and not rebuild:
         return pd.read_parquet(GRID_FEATS)
     LON, LAT, inside, _ = grid_definition()

@@ -4,7 +4,7 @@
 
 Exact duplicates  : same İlan No                       -> removed (first kept)
 Re-posted listings: same ada+parsel, or same m² + price -> removed (newest kept)
-Missing coordinates are only reported – they must be read from the listing map.
+Missing coordinates are only reported. They have to be read from the TKGM Parsel Sorgu map.
 """
 import sys
 from pathlib import Path

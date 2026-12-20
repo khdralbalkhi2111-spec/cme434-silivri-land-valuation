@@ -41,9 +41,9 @@ def header():
     st.markdown(f"### {C.PROJECT_TITLE}")
     st.markdown(f"**Study area:** {C.STUDY_AREA} &nbsp;|&nbsp; **Course:** {C.COURSE}  \n"
                 f"**Group members:** {C.members_line()}  \n**Supervisor:** {C.SUPERVISOR}")
-    st.warning("⚠️ " + C.DISCLAIMER)
+    st.warning(C.DISCLAIMER)
     if C.DEMO_FLAG.exists():
-        st.error("🧪 DEMO MODE – the listings and layers are SYNTHETIC test data, not real Silivri data.")
+        st.error("Demo mode: the listings and layers are synthetic test data, not real Silivri data.")
 
 
 # ============================================================== data / model loading
@@ -132,7 +132,7 @@ def add_listings(m, pts, name="Listings"):
         folium.CircleMarker([r.latitude, r.longitude], radius=5, weight=1, color="#222",
                             fill=True, fill_opacity=0.9, fill_color=CLASS_COLORS[r.value_class],
                             popup=folium.Popup(html, max_width=250),
-                            tooltip=f"{r.listing_id} – {r.value_class}").add_to(fg)
+                            tooltip=f"{r.listing_id}: {r.value_class}").add_to(fg)
     fg.add_to(m)
 
 
@@ -189,7 +189,7 @@ tabs = st.tabs(["🗺️ Value map", "⚖️ Fair-price check", "🔎 Search", "
 
 # ---------------------------------------------------------------- 1 value map
 with tabs[0]:
-    st.subheader("Predicted land value – click anywhere or on a listing")
+    st.subheader("Predicted land value: click anywhere on the map or on a listing")
     m = base_map(basemap)
     add_overlay(m, pred, "pred_tl_m2", "Predicted TL/m² (typical parcel)", "Predicted value")
     add_listings(m, pts)
@@ -256,7 +256,7 @@ with tabs[2]:
     imars = c3.multiselect("İmar durumu", C.IMAR_CLASSES, default=["Konut", "Villa", "Konut + Ticari"])
     res = pts[(pts.fiyat_tl <= budget) & pts.m2.between(amin, amax) & pts.imar_durumu.isin(imars)]
     res = res.sort_values("asking_vs_pred")
-    st.write(f"**{len(res)}** listings found – sorted by best value (lowest asking / predicted).")
+    st.write(f"**{len(res)}** listings found, sorted by best value (lowest asking / predicted first).")
     top = res.head(st.slider("Show best", 5, 50, 10))
     m = base_map(basemap)
     add_listings(m, top, "Best-value listings")
@@ -330,8 +330,8 @@ with tabs[5]:
     add_overlay(m, pred, "price_index", "Price index (median = 100)", "Price index")
     folium.LayerControl().add_to(m)
     st_folium(m, height=520, use_container_width=True, key="map_index", returned_objects=[])
-    st.markdown("**Legend classes:** <70 very low · 70–90 low · 90–110 average · "
-                "110–130 high · >130 very high")
+    st.markdown("Legend classes: below 70 very low, 70 to 90 low, 90 to 110 average, "
+                "110 to 130 high, above 130 very high.")
     st.dataframe(pred.groupby("value_class", observed=True)
                  .agg(cells=("price_index", "size"), mean_index=("price_index", "mean"),
                       mean_tl_m2=("pred_tl_m2", "mean")).round(1))
@@ -339,7 +339,7 @@ with tabs[5]:
 # ---------------------------------------------------------------- 7 upload & update
 with tabs[6]:
     st.subheader("Upload new data and update the model")
-    st.markdown("**1. New listings (labels)** – CSV or GeoJSON following the template.")
+    st.markdown("**1. New listings (labels).** CSV or GeoJSON in the template format.")
     tpl = (C.DATA / "templates" / "listings_template.csv").read_bytes()
     st.download_button("Download listing template", tpl, "listings_template.csv", "text/csv")
     up = st.file_uploader("Listings file", type=["csv", "geojson", "json"], key="up_list")
@@ -364,7 +364,7 @@ with tabs[6]:
                 st.cache_data.clear()
                 st.success(f"Added {len(g)} listings. Now retrain the model below.")
 
-    st.markdown("**2. Feature data** – a GeoJSON/CSV of new features (e.g. new schools, a new road).")
+    st.markdown("**2. Feature data.** A GeoJSON or CSV of new features, such as new schools or a new road.")
     c1, c2 = st.columns(2)
     lay = c1.selectbox("Layer", list(C.OSM_LAYERS))
     how = c2.radio("Mode", ["Append", "Replace"], horizontal=True)
@@ -386,7 +386,7 @@ with tabs[6]:
                 raise ValueError("no valid geometries")
             lon0, lat0, lon1, lat1 = newg.total_bounds
             if lon1 < C.BBOX[0] - .2 or lon0 > C.BBOX[2] + .2 or lat1 < C.BBOX[1] - .2 or lat0 > C.BBOX[3] + .2:
-                raise ValueError("features are far outside the study area – check coordinates / CRS")
+                raise ValueError("features are far outside the study area; check the coordinates and CRS")
             path = C.OSM / f"{lay}.gpkg"
             if how == "Append" and path.exists():
                 newg = pd.concat([gpd.read_file(path).to_crs(C.CRS_GEO)[["geometry"]], newg])
@@ -467,17 +467,20 @@ with tabs[7]:
 with tabs[8]:
     st.subheader("About the system")
     st.markdown(f"""
-* **Label:** asking price per m² (`unit_tl_m2 = Fiyat / m²`) of {meta['n_train']} hand-collected
-  "Satılık Arsa" listings in {C.STUDY_AREA}.
-* **Features ({len(C.FEATURES)}):** ad details (imar, emsal, gabari, area, tapu, seller type),
-  Sentinel-2 indices, VIIRS night lights, Copernicus DEM elevation/slope, ESA WorldCover,
-  GHSL built-up change (all exported once from Google Earth Engine and stored here), and
-  distances to the centre, roads, transit, schools, hospitals, parks, coast and rivers (OpenStreetMap).
-* **Model:** best of Random Forest / XGBoost / LightGBM, tuned with {C.N_FOLDS}-fold spatial block
-  cross-validation ({C.BLOCK_SIZE_M / 1000:.0f} km blocks).
-* **Standalone backend:** all features, predictions, retraining and maps are computed on this server
-  from stored layers. No Google Earth Engine or Google Maps calls at run time. The basemap is optional.
-* Asking prices are not sale prices; predictions describe the listing market.
+The model predicts the asking price per m² (`unit_tl_m2 = Fiyat / m²`). It was trained on
+{meta['n_train']} hand-collected "Satılık Arsa" listings in {C.STUDY_AREA}.
+
+It uses {len(C.FEATURES)} features: ad details (imar, emsal, gabari, area, tapu, seller type),
+Sentinel-2 indices, VIIRS night lights, Copernicus DEM elevation and slope, ESA WorldCover and
+GHSL built-up change, all exported once from Google Earth Engine and stored here, plus distances
+to the centre, roads, transit, schools, hospitals, parks, coast and rivers from OpenStreetMap.
+
+Random Forest, XGBoost and LightGBM were tuned with {C.N_FOLDS}-fold spatial block
+cross-validation ({C.BLOCK_SIZE_M / 1000:.0f} km blocks), and the best one is used.
+
+Features, predictions, retraining and maps are all computed on this server from the stored
+layers. The app makes no Google Earth Engine or Google Maps calls while it runs, and the basemap
+is optional. Asking prices are not sale prices, so the predictions describe the listing market.
 """)
     mc = C.OUTPUTS / "model_comparison.csv"
     if mc.exists():

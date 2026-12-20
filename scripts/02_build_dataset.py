@@ -13,7 +13,7 @@ import config as C  # noqa: E402
 from src import dataset as D  # noqa: E402
 
 if C.DEMO_FLAG.exists():
-    print("!! DEMO DATA IN USE – synthetic listings. Replace before submission !!")
+    print("WARNING: demo data in use (synthetic listings). Replace it before submission.")
 
 raw = D.read_any(C.LISTINGS_PRIVATE)
 clean, errors = D.validate_listings(raw)

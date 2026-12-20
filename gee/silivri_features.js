@@ -1,11 +1,11 @@
 // =====================================================================
-// CME434 – Land Parcel Valuation, Silivri (İstanbul)
+// CME434: Land Parcel Valuation, Silivri (İstanbul)
 // Google Earth Engine Code Editor script (https://code.earthengine.google.com)
 //  1) Shows a recent cloud-free Sentinel-2 RGB image of the study area
 //     and prints / labels its acquisition date.
 //  2) Exports every remote-sensing feature as a GeoTIFF (EPSG:32635, 30 m)
 //     to Google Drive folder "CME434_rasters_v2". Download them into
-//     data/layers/rasters/ – the web app then never calls GEE.
+//     data/layers/rasters/. The web app then never calls GEE.
 // Group: Mohammed Al-Kubaisi, Ahmad Khedar, Ibrahim Lihebi
 // Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
 // =====================================================================
@@ -14,7 +14,7 @@
 // FAO GAUL 2015 (shown in red for reference only) is an outdated, generalised outline: it
 // misses the western and northern parts of today's district and parts of the coast. The
 // export area is therefore the bounding box of the current OpenStreetMap district boundary
-// (data/layers/boundary.gpkg: 27.9708–28.3955 E, 41.0321–41.3638 N) plus a ~3 km margin.
+// (data/layers/boundary.gpkg: 27.9708 to 28.3955 E, 41.0321 to 41.3638 N) plus a ~3 km margin.
 // The local pipeline clips to the OSM boundary.
 var district = ee.FeatureCollection('FAO/GAUL/2015/level2')
   .filter(ee.Filter.eq('ADM1_NAME', 'Istanbul'))
@@ -49,7 +49,7 @@ Map.addLayer(rgb.clip(aoi), {bands: ['B4', 'B3', 'B2'], min: 0, max: 3000, gamma
              'Sentinel-2 RGB');
 
 bestDate.evaluate(function (d) {
-  var label = ui.Label('Sentinel-2 L2A true colour (B4/B3/B2) – image date: ' + d,
+  var label = ui.Label('Sentinel-2 L2A true colour (B4/B3/B2), image date: ' + d,
                        {fontWeight: 'bold', fontSize: '14px'});
   Map.add(ui.Panel([label], null, {position: 'bottom-left'}));
 });

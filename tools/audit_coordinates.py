@@ -3,7 +3,7 @@
     python tools/audit_coordinates.py
 
 Checks (all must pass):
- 1. provenance - every coordinate equals a record in data/raw/coords_tkgm.csv, i.e. it was read
+ 1. provenance: every coordinate equals a record in data/raw/coords_tkgm.csv, i.e. it was read
     from the official TKGM Parsel Sorgu map for that listing's mahalle/ada/parsel (none typed,
     estimated or generated);
  2. no duplicate coordinates and no duplicate listings;

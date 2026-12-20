@@ -1,9 +1,9 @@
-"""TESTING ONLY: create SYNTHETIC rasters, OSM layers and listings so the whole
+"""For testing only: create synthetic rasters, OSM layers and listings so the whole
 pipeline and the app can be tried before the real data exist.
 
-!!! Synthetic data must NOT be submitted. Delete data/DEMO_DATA, put your real
-!!! listings in data/raw/listings.csv, real GEE rasters in data/layers/rasters/
-!!! and run scripts/01_download_osm.py.
+Synthetic data must not be submitted. To switch to real data, delete data/DEMO_DATA,
+put the real listings in data/raw/listings.csv and the GEE rasters in
+data/layers/rasters/, then run scripts/01_download_osm.py.
 """
 import sys
 from pathlib import Path
@@ -103,5 +103,5 @@ unit = (9000 * np.exp(-f.dist_centre_m / 9000) + 1500 * np.exp(-f.dist_coast_m /
 df["fiyat_tl"] = np.round(unit * m2, -3)
 df["ilan_tarihi"] = df["ilan_tarihi"].dt.strftime("%Y-%m-%d")
 df.to_csv(C.LISTINGS_PRIVATE, index=False)
-C.DEMO_FLAG.write_text("synthetic demo data – do not submit\n", "utf-8")
+C.DEMO_FLAG.write_text("synthetic demo data, do not submit\n", "utf-8")
 print(f"DEMO data written: {n} synthetic listings, {len(layers)} rasters, OSM layers.")

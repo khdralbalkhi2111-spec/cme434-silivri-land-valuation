@@ -7,7 +7,7 @@
   **bold**, *italic*, `code`.
 * A line "*Figure N: caption (`path/to/image.png`)*" inserts the image with its caption.
 * "<!-- SCREENSHOTS -->" inserts every report/figures/*.png (app screenshots), numbered on.
-* Appendix A (private listing references) is NOT included; it is a separate private file.
+* Appendix A (private listing references) is a separate private file and is left out.
 * Appendix B is filled from report/contributions.md.
 """
 import re

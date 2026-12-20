@@ -1,4 +1,4 @@
-"""PRIVATE Appendix A: listing_id -> İlan No -> URL, for the supervisor only.
+"""Private Appendix A: listing_id -> İlan No -> URL, for the supervisor only.
 
     python tools/build_appendix_a.py
 

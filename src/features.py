@@ -1,7 +1,7 @@
-"""Compute every model feature LOCALLY from stored layers (no external API).
+"""Compute every model feature from the stored local layers, with no external API.
 
 Used by the dataset builder, the grid prediction and the web app, so a
-listing, a grid cell and a clicked point all get exactly the same features.
+listing, a grid cell and a clicked point get the same features.
 """
 from __future__ import annotations
 

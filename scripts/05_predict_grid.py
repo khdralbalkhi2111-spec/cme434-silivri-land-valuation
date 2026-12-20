@@ -19,8 +19,8 @@ pred.to_csv(C.OUTPUTS / "grid_prediction.csv", index=False)
 G.save_geotiff(pred, C.OUTPUTS / "land_value_tl_m2.tif", "pred_tl_m2")
 G.save_geotiff(pred, C.OUTPUTS / "price_index.tif", "price_index")
 G.map_figure(pred, C.OUTPUTS / "land_value_map.png",
-             f"Predicted land value – {C.STUDY_AREA} ({meta['model']} {meta['version']})",
+             f"Predicted land value, {C.STUDY_AREA} ({meta['model']} {meta['version']})",
              "pred_tl_m2", "TL/m²")
 G.map_figure(pred, C.OUTPUTS / "price_index_map.png",
-             f"Land price index (study-area median = 100) – {C.STUDY_AREA}")
+             f"Land price index (study-area median = 100), {C.STUDY_AREA}")
 print(pred["pred_tl_m2"].describe().round(0).to_string())
