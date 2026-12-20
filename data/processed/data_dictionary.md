@@ -1,13 +1,13 @@
-# Data dictionary – regression_dataset.csv
+# Data dictionary: regression_dataset.csv
 
 Study area: Silivri, İstanbul, Türkiye. Projected CRS EPSG:32635. Raster features are the mean within a 100 m radius of the point.
 
 | column | unit | source / description |
 |---|---|---|
 | ilan_no / listing_id | - | listing number (private file) / anonymous id (public file) |
-| latitude, longitude | degrees WGS84 | parcel centroid read from the listing map (manual) |
+| latitude, longitude | degrees WGS84 | parcel centre read from the TKGM Parsel Sorgu map (manual) |
 | x, y | m, EPSG:32635 | projected coordinates |
-| unit_tl_m2 | TL/m² | **label** = fiyat_tl / m2 |
+| unit_tl_m2 | TL/m² | target variable = fiyat_tl / m2 |
 | log_area_m2 | ln(m²) | listing: parcel area |
 | emsal | ratio | listing: KAKS / emsal (blank = not stated) |
 | gabari | m | listing: max building height |

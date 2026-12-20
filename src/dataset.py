@@ -103,14 +103,14 @@ def load_training_data() -> pd.DataFrame:
 
 
 def data_dictionary() -> str:
-    lines = ["# Data dictionary – regression_dataset.csv", "",
+    lines = ["# Data dictionary: regression_dataset.csv", "",
              f"Study area: {C.STUDY_AREA}. Projected CRS EPSG:{C.CRS_PROJ}. "
              f"Raster features are the mean within a {C.BUFFER_M} m radius of the point.", "",
              "| column | unit | source / description |", "|---|---|---|",
              "| ilan_no / listing_id | - | listing number (private file) / anonymous id (public file) |",
-             "| latitude, longitude | degrees WGS84 | parcel centroid read from the listing map (manual) |",
+             "| latitude, longitude | degrees WGS84 | parcel centre read from the TKGM Parsel Sorgu map (manual) |",
              f"| x, y | m, EPSG:{C.CRS_PROJ} | projected coordinates |",
-             "| unit_tl_m2 | TL/m² | **label** = fiyat_tl / m2 |",
+             "| unit_tl_m2 | TL/m² | target variable = fiyat_tl / m2 |",
              "| log_area_m2 | ln(m²) | listing: parcel area |",
              "| emsal | ratio | listing: KAKS / emsal (blank = not stated) |",
              "| gabari | m | listing: max building height |",

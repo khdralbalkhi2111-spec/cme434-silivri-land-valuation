@@ -2,10 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25432538.svg)](https://doi.org/10.5281/zenodo.25432538)
 
-**Course:** CME434 Geographic Information Systems, Karabük University
-**Study area:** Silivri district, İstanbul, Türkiye
-
-**Group members**
+CME434 Geographic Information Systems, Karabük University. Study area: Silivri district, İstanbul, Türkiye.
 
 | Name | Student number |
 |---|---|
@@ -13,34 +10,36 @@
 | Ahmad Khedar | 2210213600 |
 | Ibrahim Lihebi | 2210213535 |
 
-**Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab**
+Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
 
-📦 **GitHub:** https://github.com/khdralbalkhi2111-spec/cme434-silivri-land-valuation
+GitHub: https://github.com/khdralbalkhi2111-spec/cme434-silivri-land-valuation
 
-🌐 **Hosted system:** https://cme434-silivri-land-valuation-slgzpu3jf4vhoy5jz3etjm.streamlit.app
+Hosted system: https://cme434-silivri-land-valuation-slgzpu3jf4vhoy5jz3etjm.streamlit.app
 
-> ⚠️ Results are guidance only. They are **not** an official appraisal by a licensed valuation expert.
-
----
+Results are guidance only. They are not an official appraisal by a licensed valuation expert.
 
 ## What it does
 
-Estimates land value (TL/m²) for "Satılık Arsa" parcels in Silivri from hand-collected listings,
-remote-sensing features (Google Earth Engine) and accessibility features (OpenStreetMap). Random
-Forest, XGBoost and LightGBM are tuned and compared with spatial block cross-validation. The best
-model produces a land value map and a price index (median = 100). The web GIS lets users:
+The system estimates land value (TL/m²) for "Satılık Arsa" parcels in Silivri. It uses 300
+hand-collected listings, remote-sensing features from Google Earth Engine and accessibility
+features from OpenStreetMap. Random Forest, XGBoost and LightGBM are tuned and compared with
+spatial block cross-validation, and the best model produces a land value map and a price index
+(median = 100).
 
-* click any location to get the predicted TL/m² and see listing details
-* check whether an asking price is underpriced / fair / overpriced (±15 %)
+In the web GIS a user can:
+
+* click any location to get the predicted TL/m² and see nearby listings
+* check whether an asking price is underpriced, fair or overpriced (±15 %)
 * search listings by budget, area and imar, ranked by best value
 * filter listings and predictions by imar and value class
-* run scenarios (change emsal, add a metro/transit station or park)
+* run scenarios (change the emsal, add a transit station or park)
 * view the land price index map
-* upload new listings and feature layers (validated), retrain the model and compare versions
-* download the valuation results (CSV, GeoJSON, GeoTIFF)
+* upload new listings or feature layers, which are validated, then retrain the model and compare versions
+* download the valuation results as CSV, GeoJSON or GeoTIFF
 
-The app is **standalone**: every feature layer (rasters and vectors), the model and all processing
-are stored and run on the backend. No GEE or Google Maps calls at run time; the online basemap is optional.
+All feature layers (rasters and vectors), the models and the processing live on the backend. The
+app makes no calls to Google Earth Engine or Google Maps at run time, and the online basemap is
+optional.
 
 ## Repository layout
 
@@ -56,7 +55,7 @@ src/                         features, dataset, modelling and grid code shared b
 app/streamlit_app.py         web GIS decision support system
 models/                      versioned models + registry.json
 outputs/                     maps, LISA, SHAP, model comparison tables
-report/                      report template
+report/                      report (Markdown and Word), figures, contributions
 ```
 
 ## Reproduce
@@ -75,45 +74,46 @@ python scripts/05_predict_grid.py           # land value + price index maps
 streamlit run app/streamlit_app.py
 ```
 
-`scripts/00_make_demo_data.py` creates **synthetic** test data only, to try the pipeline. It must
-not be used for the submission.
+`scripts/00_make_demo_data.py` makes synthetic data for testing the pipeline. The submitted
+results do not use it.
 
 ## Data and privacy
 
-Listings were collected **manually** from publicly visible listing pages between
-**YYYY-MM-DD and YYYY-MM-DD**. No scraping tools or bots were used. Seller names and
-phone numbers were never recorded. Following the course rules, this public repository contains only
-the variables the model needs (coordinates, price, m², imar, emsal, gabari, tapu, date). Listing
-URLs and İlan numbers are kept in the private report appendix (`data/raw/` is git-ignored).
+We copied the listings by hand from publicly visible listing pages published between 5 and
+18 December 2026, without scraping tools or bots, and never recorded seller names or phone
+numbers. Each parcel was located from its mahalle, ada and parsel in the TKGM Parsel Sorgu web
+application. Under the course rules this repository holds only the variables the model needs
+(coordinates, price, m², imar, emsal, gabari, tapu, date). Listing URLs and İlan numbers are in the
+private report appendix, and `data/raw/` is git-ignored.
 
 | Source | Use | Date / resolution |
 |---|---|---|
-| Sentinel-2 L2A (Copernicus) via GEE | RGB image, NDVI, NDBI, MNDWI | YYYY, 10–20 m → 30 m |
+| Sentinel-2 L2A (Copernicus) via GEE | RGB image, NDVI, NDBI, MNDWI | 1 June to 30 November 2026, 10 to 20 m resampled to 30 m |
 | VIIRS DNB monthly (NOAA) via GEE | night lights | 2025 mean, 463 m |
 | Copernicus DEM GLO-30 via GEE | elevation, slope | 30 m |
 | ESA WorldCover v200 via GEE | land cover, built-up share | 2021, 10 m |
-| JRC GHSL P2023A via GEE | built-up change 2015–2020 | 100 m |
-| OpenStreetMap (ODbL) | roads, transit, schools, hospitals, parks, coast, rivers | downloaded YYYY-MM-DD |
+| JRC GHSL P2023A via GEE | built-up change 2015 to 2020 | 100 m |
+| OpenStreetMap (ODbL) | roads, transit, schools, hospitals, parks, coast, rivers | downloaded 2026-12-19 |
 
-See `data/processed/data_dictionary.md` for every column.
+`data/processed/data_dictionary.md` describes every column.
 
 ## Results
 
-See `outputs/model_comparison.md`, `outputs/shap_importance.png`, `outputs/lisa_map.png`,
+The best model is Random Forest (spatial 5-fold CV: R² = 0.796, RMSE = 3,136 TL/m²). See
+`outputs/model_comparison.md`, `outputs/shap_importance.png`, `outputs/lisa_map.png`,
 `outputs/land_value_map.png` and `outputs/price_index_map.png`.
 
 ## Deploy (Streamlit Community Cloud)
 
-Push the repo to GitHub → share.streamlit.io → *New app* → main file `app/streamlit_app.py`.
-The `data/layers`, `data/processed`, `models` and `outputs` folders must be committed so that the
-hosted app runs without any external data service.
+On share.streamlit.io choose *New app*, point it at this repository and set the main file to
+`app/streamlit_app.py`. The `data/layers`, `data/processed`, `models` and `outputs` folders are
+committed, so the hosted app runs without any external data service.
 
 ## Zenodo
 
-zenodo.org → log in with GitHub → *GitHub* → switch the repository ON → create a GitHub
-release (e.g. `v1.0`). Zenodo archives it and gives a DOI. In the Zenodo record, list all group
-members as authors and add "Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab" to the description
-(the `.zenodo.json` file does this automatically). Put the DOI in the badge above.
+The repository is archived on Zenodo through its GitHub integration (release `v1.0`), with DOI
+10.5281/zenodo.25432538. `.zenodo.json` lists all group members as authors and names the
+supervisor in the description.
 
 ## License
 
